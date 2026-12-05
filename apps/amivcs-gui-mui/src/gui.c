@@ -1062,7 +1062,7 @@ static int ensure_network(const char *title)
         MUI_Request(g_app, NULL, 0, (char *)title, "_OK",
                     "Network initialisation failed%s%s\n\n"
                     "Clone, Push and Pull need a running TCP/IP stack\n"
-                    "(bsdsocket.library) and AmiSSL 5. Local work is\n"
+                    "(bsdsocket.library) and AmiSSL 6. Local work is\n"
                     "not affected.",
                     (char *)(*why ? ":\n" : "."), (char *)why);
         return 0;

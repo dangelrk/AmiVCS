@@ -99,7 +99,15 @@ EndIf
 If NOT EXISTS LIBS:amisslmaster.library
   Echo ""
   Echo "Hinweis: LIBS:amisslmaster.library fehlt. Für clone/push/pull"
-  Echo "(auch in amivcs-gui) werden AmiSSL 5.27 und ein TCP/IP-Stack benötigt."
+  Echo "(auch in amivcs-gui) werden AmiSSL 6.2 und ein TCP/IP-Stack benötigt."
+Else
+  Version >NIL: LIBS:amisslmaster.library 6 2 FILE
+  If WARN
+    Echo ""
+    Echo "Hinweis: Die installierte AmiSSL-Version ist älter als 6.2. Für"
+    Echo "clone/push/pull wird AmiSSL 6.2 benötigt"
+    Echo "(Aminet util/libs/AmiSSL-v6-OS3.lha)."
+  EndIf
 EndIf
 
 ; ---- Einstellungen: nie überschreiben ----------------------------------

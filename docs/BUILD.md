@@ -176,7 +176,7 @@ Die Makefiles erwarten darunter:
 | `$VBCC/config/aos68k` | vc-Konfiguration für AmigaOS/68k |
 | `$VBCC/targets/m68k-amigaos/` | vbcc-Target (`include/`, `lib/`) |
 | `$VBCC/sdk/NDK_3.2/Include_H` | AmigaOS NDK 3.2 |
-| `$VBCC/sdk/AmiSSL-v5/Developer/include` | AmiSSL-5-SDK |
+| `$VBCC/sdk/AmiSSL-v6/Developer/include` | AmiSSL-6-SDK |
 | `$VBCC/sdk/Roadshow/netinclude` | Roadshow-SDK (bsdsocket-Header) |
 | `$VBCC/sdk/MUI_3.8/Developer/C/Include` | MUI-3.8-Entwicklerpaket (nur für `amivcs-gui`) |
 
@@ -253,7 +253,21 @@ Voraussetzungen auf dem Amiga:
 
 - vbcc mit Target `m68k-amigaos`, `vc` im Suchpfad, NDK-Includes über
   die vbcc-Konfiguration erreichbar
-- AmiSSL-5-SDK, Roadshow-SDK (netinclude), MUI-3.8-Entwicklerpaket
+- AmiSSL-6-SDK, Roadshow-SDK (netinclude), MUI-3.8-Entwicklerpaket
+
+**AmiSSL 6.2 SDK, Fehler im vbcc-Header:** In
+`AmiSSL:Developer/include/inline/amissl_protos.h` (Zeile 16002) ist die
+Deklaration von `__OPENSSL_sk_set_cmp_thunks` verstümmelt; jede Datei, die
+`<proto/amissl.h>` einbindet, bricht dann mit „declaration-specifiers
+expected“ ab. Die Zeile von Hand ersetzen durch (Signatur aus
+`openssl/stack.h`):
+
+```
+OPENSSL_STACK * __OPENSSL_sk_set_cmp_thunks(__reg("a6") struct Library * , __reg("a0") OPENSSL_STACK * st , __reg("a1") int (*c_thunk)(int (*)(const void *, const void *), const void *, const void *)) = "\tjsr\t-32004(a6)";
+```
+
+Der Cross-Build ist nicht betroffen: der Bootstrap der AmigaIDE korrigiert
+die Zeile beim Installieren des SDKs.
 
 Die SDK-Pfade stehen oben im Skript als Variablen:
 

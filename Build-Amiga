@@ -7,7 +7,7 @@
 ; Ergebnis: bin/amiga/<Programm>, Objektdateien in obj/amiga/<Programm>/.
 ;
 ; Voraussetzungen: vbcc mit Target m68k-amigaos (vc im Pfad, NDK-Includes
-; ueber die vbcc-Konfiguration), AmiSSL-5-SDK, Roadshow-SDK (netinclude), MUI-3.8-SDK.
+; ueber die vbcc-Konfiguration), AmiSSL-6-SDK, Roadshow-SDK (netinclude), MUI-3.8-SDK.
 ; Die Pfade unten an das eigene System anpassen -- Details in docs/BUILD.md.
 ;
 ; ERZEUGTE DATEI -- nicht von Hand bearbeiten. Quelle sind die

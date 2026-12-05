@@ -18,7 +18,7 @@ RUNTIME_INC = $(VBCC)/targets/m68k-amigaos/include
 RUNTIME_LIB = $(VBCC)/targets/m68k-amigaos/lib
 NDK_INC     = $(VBCC)/sdk/NDK_3.2/Include_H
 NET_INC     = $(VBCC)/sdk/Roadshow/netinclude
-AMISSL_INC  = $(VBCC)/sdk/AmiSSL-v5/Developer/include
+AMISSL_INC  = $(VBCC)/sdk/AmiSSL-v6/Developer/include
 
 LIBS_DIR = ../../core
 CORE_DIR = $(LIBS_DIR)/libcloudcore

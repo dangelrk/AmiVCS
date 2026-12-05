@@ -23,7 +23,7 @@ RUNTIME_LIB = $(VBCC)/targets/m68k-amigaos/lib
 NDK_INC     = $(VBCC)/sdk/NDK_3.2/Include_H
 NDK_LIB     = $(VBCC)/sdk/NDK_3.2/lib
 NET_INC     = $(VBCC)/sdk/Roadshow/netinclude
-AMISSL_INC  = $(VBCC)/sdk/AmiSSL-v5/Developer/include
+AMISSL_INC  = $(VBCC)/sdk/AmiSSL-v6/Developer/include
 MUI_INC     = $(VBCC)/sdk/MUI_3.8/Developer/C/Include
 
 LIBS_DIR = ../../core
