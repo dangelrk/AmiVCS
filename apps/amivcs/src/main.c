@@ -29,6 +29,8 @@
 #include "ui_hooks.h"
 #include "charset.h"
 #include "vcsname.h"
+#include "tag.h"
+#include "blame.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -285,19 +287,43 @@ static void pc_branches(VcsRepo *repo)
     if (!vcs_head_load(repo->amivcs_dir, &head)) head.detached = 1;
     for (k = 0; k < refs.n; k++) {
         const char *full = refs.items[k].name;
-        const char *name = strncmp(full, VCS_REF_PREFIX, strlen(VCS_REF_PREFIX)) == 0
-                           ? full + strlen(VCS_REF_PREFIX) : full;
+        const char *name;
+        if (!vcs_ref_has_prefix(full, VCS_REF_PREFIX)) continue;   /* tags: pc_tags() */
+        name = full + strlen(VCS_REF_PREFIX);
         pc_rec("ref", 2, (!head.detached && strcmp(head.branch, name) == 0) ? "*" : "-",
                vcs_shown(name));
     }
     vcs_refs_free(&refs);
 }
 
-static int pc_log(VcsRepo *repo, int all, long limit)
+/* "tag<TAB>name<TAB>oid" per tag (since 0.13; older readers skip it) */
+static void pc_tags(VcsRepo *repo)
+{
+    VcsRefList tags;
+    int k;
+    if (!vcs_repo_tags(repo, &tags)) return;
+    for (k = 0; k < tags.n; k++) {
+        char hex[VCS_OID_HEX];
+        vcs_oid_to_hex(&tags.items[k].oid, hex);
+        pc_rec("tag", 2, vcs_shown(tags.items[k].name + strlen(VCS_TAG_PREFIX)), hex);
+    }
+    vcs_refs_free(&tags);
+}
+
+static int pc_log(VcsRepo *repo, const VcsOid *start, int all, long limit)
 {
     VcsLogList log;
     int k;
-    if (!(all ? vcs_repo_log_all_raw(repo, &log) : vcs_repo_log_raw(repo, &log))) return 0;
+    if (!(all ? vcs_repo_log_all_raw(repo, &log) : vcs_repo_log_raw_from(repo, start, &log))) return 0;
+    if (!all) {   /* decorate the first-parent list too */
+        VcsRefList refs;
+        if (vcs_refs_load(repo->amivcs_dir, &refs)) {
+            for (k = 0; k < log.n; k++)
+                vcs_decorate(&refs, &log.items[k].oid, log.items[k].decoration,
+                             sizeof(log.items[k].decoration));
+            vcs_refs_free(&refs);
+        }
+    }
     for (k = 0; k < log.n && (limit <= 0 || k < limit); k++) {
         const VcsLogEntry *e = &log.items[k];
         char hex[VCS_OID_HEX], parents[VCS_MAX_PARENTS * VCS_OID_HEX + 8], mt[24];
@@ -553,6 +579,134 @@ static int cmd_show(VcsRepo *repo, int argc, char **argv, int i)
     return rc;
 }
 
+/* revision argument from the command line (local codeset) -> UTF-8, as
+ * branch and tag names are stored; malloc'd, NULL when out of memory */
+static char *rev_from_local(const char *local)
+{
+    char *u = vcs_text_from_local(local);
+    if (!u) ui_notify(UI_ERROR, "amivcs: out of memory");
+    return u;
+}
+
+/* One line per commit that blame names: author and date for the column.
+ * A file has few distinct commits, a linear list is plenty. */
+typedef struct {
+    VcsOid oid;
+    char   author[24];
+    char   date[12];
+} BlameInfo;
+
+static const BlameInfo *blame_info(VcsRepo *repo, BlameInfo **list, int *n, int *cap, const VcsOid *oid)
+{
+    int k;
+    VcsObjType type;
+    void *data;
+    long len;
+    VcsCommit c;
+    BlameInfo *bi;
+
+    for (k = 0; k < *n; k++) if (vcs_oid_equal(&(*list)[k].oid, oid)) return &(*list)[k];
+    if (*n == *cap) {
+        int nc = *cap ? *cap * 2 : 32;
+        BlameInfo *nl = (BlameInfo *)realloc(*list, sizeof(BlameInfo) * (size_t)nc);
+        if (!nl) return NULL;
+        *list = nl;
+        *cap = nc;
+    }
+    bi = &(*list)[(*n)++];
+    memset(bi, 0, sizeof(*bi));
+    bi->oid = *oid;
+    vcs_commit_init(&c);
+    if (vcsobjstore_read(&repo->store, oid, &type, &data, &len)) {
+        if (type == VCS_OBJ_COMMIT && vcs_commit_decode(data, len, &c)) {
+            char *lt = strchr(c.author, '<');
+            time_t t = (time_t)c.mtime;
+            if (lt) *lt = '\0';
+            vcs_text_to_local_buf(c.author, bi->author, sizeof(bi->author));
+            k = (int)strlen(bi->author);
+            while (k > 0 && bi->author[k - 1] == ' ') bi->author[--k] = '\0';
+            strftime(bi->date, sizeof(bi->date), "%Y-%m-%d", gmtime(&t));
+        }
+        free(data);
+    }
+    vcs_commit_free(&c);
+    return bi;
+}
+
+/* blame [--wide] [<rev>] [--] <path> */
+static int cmd_blame(VcsRepo *repo, int argc, char **argv, int i)
+{
+    const char *rev = NULL, *path_local = NULL;
+    int wide = 0, dashdash = 0, rc = 0;
+    long k;
+    char rp[1024];
+    char *rev_u;
+    VcsOid start;
+    VcsBlame b;
+    BlameInfo *infos = NULL;
+    int ninfo = 0, capinfo = 0;
+
+    for (; i < argc; i++) {
+        const char *a = argv[i];
+        if (!dashdash && strcmp(a, "--wide") == 0) { wide = 1; continue; }
+        if (!dashdash && strcmp(a, "--") == 0) { dashdash = 1; continue; }
+        if (!path_local) path_local = a;
+        else if (!rev && !dashdash) { rev = path_local; path_local = a; }
+        else { ui_notify(UI_ERROR, "amivcs: blame takes one file"); return 1; }
+    }
+    if (!path_local) { ui_notify(UI_ERROR, "amivcs: blame requires <path>"); return 1; }
+    vcs_repo_learn_names(repo);                       /* local names -> repository names, as diff does */
+    while (path_local[0] == '.' && path_local[1] == '/') path_local += 2;   /* "./x" is "x" */
+    if (!vcs_path_from_local(path_local, rp, sizeof(rp))) { ui_notify(UI_ERROR, "amivcs: path too long"); return 1; }
+
+    rev_u = rev_from_local(rev ? rev : "HEAD");
+    if (!rev_u) return 1;
+    if (!vcs_repo_resolve_rev(repo, rev_u, &start)) { free(rev_u); return 1; }
+    free(rev_u);
+
+    if (!vcs_blame(repo, &start, rp, 0, &b)) { vcs_blame_free(&b); return 1; }
+
+    if (g_pc) {
+        /* "blamecommit<TAB>oid<TAB>author<TAB>date" once per commit,
+         * then "blame<TAB>line<TAB>oid<TAB>orig_line" per line */
+        for (k = 0; k < b.lines.n; k++) {
+            const BlameInfo *bi;
+            int known = ninfo;
+            bi = blame_info(repo, &infos, &ninfo, &capinfo, &b.blame[k].commit);
+            if (bi && ninfo > known) {
+                char hex[VCS_OID_HEX];
+                vcs_oid_to_hex(&bi->oid, hex);
+                pc_rec("blamecommit", 3, hex, bi->author, bi->date);
+            }
+        }
+        for (k = 0; k < b.lines.n; k++) {
+            char hex[VCS_OID_HEX], ln[16], on[16];
+            vcs_oid_to_hex(&b.blame[k].commit, hex);
+            sprintf(ln, "%ld", k + 1);
+            sprintf(on, "%ld", b.blame[k].orig_line);
+            pc_rec("blame", 3, ln, hex, on);
+        }
+    } else {
+        /* "3f2a91c0 Ronny Kr 2026-11-19   12| text" -- 36 columns before
+         * the text, the rest of an 77-column Amiga window for it */
+        for (k = 0; k < b.lines.n; k++) {
+            const VcsLine *ln = &b.lines.items[k];
+            const BlameInfo *bi = blame_info(repo, &infos, &ninfo, &capinfo, &b.blame[k].commit);
+            char hex[VCS_OID_HEX];
+            long tl = ln->tlen;
+            vcs_oid_to_hex(&b.blame[k].commit, hex);
+            hex[8] = '\0';
+            if (!wide && tl > 41) tl = 41;
+            printf("%s %-8.8s %-10s %5ld| %.*s\n", hex, bi ? bi->author : "?", bi ? bi->date : "",
+                   k + 1, (int)tl, ln->p);
+        }
+        if (b.truncated) ui_notify(UI_WARN, "amivcs: history cut off -- older lines are shown at the oldest commit read");
+    }
+    free(infos);
+    vcs_blame_free(&b);
+    return rc;
+}
+
 /* ------------------------------------------------------------------ */
 /* Credentials for clone/push/pull                                       */
 /* ------------------------------------------------------------------ */
@@ -780,21 +934,28 @@ static void usage(const char *prog)
         "  unstage <path>...    Take staged changes back out (working tree is left alone)\n"
         "  commit -m <msg> [-a] Commit what's staged; -a stages everything first\n"
         "  commit -F <file>     Same, message read from <file>\n"
-        "  log [--all] [-n N]   Show commit history\n"
+        "  log [--all] [-n N] [<rev>]  Show commit history (from <rev>)\n"
         "  branch [<name>]      List branches, or create a new one at HEAD\n"
         "  switch <branch>      Change the current branch and update the working tree\n"
         "  checkout             Restore the tracked files of HEAD\n"
+        "  checkout <rev>       Look at a tag/commit (HEAD detached; switch goes back;\n"
+        "                       a branch name switches to it)\n"
+        "  tag [-f] [<name> [<rev>]]  List tags, or name a commit (default HEAD)\n"
+        "  tag -d <name>        Delete a tag here (the server keeps its copy)\n"
+        "  blame [--wide] [<rev>] <path>  Who last changed each line\n"
         "  merge <branch>       Merge <branch> into the current branch\n"
         "  merge --abort        Give up a merge with conflicts, back to before it\n"
         "  resolve --ours|--theirs <path>...  Settle a conflict with one side's file\n"
         "  diff [<path>...]     Changes not staged yet (working tree vs staged)\n"
         "  diff --staged [<rev>] [<path>...]  Staged changes (vs HEAD or <rev>)\n"
         "  diff <rev> [<rev>] [-- <path>...]  Changes between commits / to the working tree\n"
-        "  show [<rev>]         A commit and its changes (<rev>: HEAD, branch, id, id^, id~2)\n"
+        "  show [<rev>]         A commit and its changes (<rev>: HEAD, branch, tag,\n"
+        "                       id, id^, id~2)\n"
         "  gc                   Bundle loose objects into a pack\n"
         "  cat-file <oid>       Print a stored object's type and size (debug)\n"
         "  clone <url> [dir]    Clone https://server/<name> into [dir] (default <name>)\n"
-        "  push [<url>]         Push the current branch; a URL becomes the remote\n"
+        "  push [<url>] [--tags]  Push the current branch (and all tags)\n"
+        "  push --delete-tag <name>  Delete a tag on the server\n"
         "  pull [<url>] [<branch>]  Fetch and merge <branch> (default: current)\n"
         "  remote [<url>]       Show or set this repository's remote URL\n"
         "  config [--global] [--unset] [<key> [<value>]]\n"
@@ -1054,11 +1215,24 @@ static int run(int argc, char **argv, AcConfig *cfg)
     } else if (strcmp(cmd, "log") == 0) {
         int all = 0;
         long limit = 0;
+        const char *rev = NULL;
+        VcsOid start;
         for (; i < argc; i++) {
             if (strcmp(argv[i], "--all") == 0) all = 1;
-            else if (strcmp(argv[i], "-n") == 0 && i + 1 < argc) limit = atol(argv[++i]);
+            else if (strcmp(argv[i], "-n") == 0) {
+                if (i + 1 >= argc) { ui_notify(UI_ERROR, "amivcs: log -n requires a number"); rc = 1; break; }
+                limit = atol(argv[++i]);
+            }
+            else rev = argv[i];
         }
-        rc = g_pc ? !pc_log(&repo, all, limit) : !vcs_repo_log(&repo, all, limit);
+        if (rev) {
+            char *u = rev_from_local(rev);
+            if (!u || !vcs_repo_resolve_rev(&repo, u, &start)) rc = 1;
+            free(u);
+        }
+        if (!rc)
+            rc = g_pc ? !pc_log(&repo, rev ? &start : NULL, all, limit)
+                      : !vcs_repo_log_from(&repo, rev ? &start : NULL, all, limit);
 
     } else if (strcmp(cmd, "branch") == 0) {
         if (i < argc) {
@@ -1084,7 +1258,57 @@ static int run(int argc, char **argv, AcConfig *cfg)
         }
 
     } else if (strcmp(cmd, "checkout") == 0) {
-        rc = !vcs_repo_checkout(&repo);
+        if (i < argc) {
+            /* checkout <rev>: a tag or an old commit, HEAD detached;
+             * a branch name switches to the branch, as in git */
+            char *u = vcs_repo_branch_name(&repo, argv[i]);
+            VcsRefList branches;
+            VcsOid c;
+            int is_branch = 0;
+            if (u && vcs_refs_load_branches(repo.amivcs_dir, &branches)) {
+                char full[256];
+                snprintf(full, sizeof(full), "%s%s", VCS_REF_PREFIX, u);
+                is_branch = vcs_refs_find(&branches, full) != NULL;
+                vcs_refs_free(&branches);
+            }
+            if (is_branch) {
+                rc = !vcs_repo_switch(&repo, u);
+            } else {
+                rc = !u || !vcs_repo_resolve_rev(&repo, u, &c) || !vcs_repo_checkout_commit(&repo, &c);
+                if (!rc) ui_notify(UI_INFO, "HEAD is now detached at %s -- 'switch <branch>' goes back", vcs_shown(u));
+            }
+            free(u);
+        } else {
+            rc = !vcs_repo_checkout(&repo);
+        }
+
+    } else if (strcmp(cmd, "tag") == 0) {
+        int force = 0, del = 0;
+        const char *name = NULL, *rev = NULL;
+        for (; i < argc; i++) {
+            if (strcmp(argv[i], "-f") == 0) force = 1;
+            else if (strcmp(argv[i], "-d") == 0) del = 1;
+            else if (!name) name = argv[i];
+            else if (!rev) rev = argv[i];
+        }
+        if (!name) {
+            if (del || force) { ui_notify(UI_ERROR, "amivcs: tag -d/-f requires <name>"); rc = 1; }
+            else if (g_pc) pc_tags(&repo);
+            else rc = !vcs_repo_tag_list(&repo);
+        } else {
+            char *n = rev_from_local(name), *r = rev ? rev_from_local(rev) : NULL;
+            if (!n || (rev && !r) || !vcs_repo_lock(repo.amivcs_dir)) rc = 1;
+            else {
+                locked = 1;
+                rc = del ? !vcs_repo_tag_delete(&repo, n) : !vcs_repo_tag_create(&repo, n, r, force);
+            }
+            free(n);
+            free(r);
+            if (g_pc) pc_tags(&repo);
+        }
+
+    } else if (strcmp(cmd, "blame") == 0) {
+        rc = cmd_blame(&repo, argc, argv, i);
 
     } else if (strcmp(cmd, "merge") == 0) {
         if (i >= argc) { ui_notify(UI_ERROR, "amivcs: merge requires <branch> (or --abort)"); rc = 1; }
@@ -1119,8 +1343,17 @@ static int run(int argc, char **argv, AcConfig *cfg)
         rc = cmd_show(&repo, argc, argv, i);
 
     } else if (strcmp(cmd, "push") == 0 || strcmp(cmd, "pull") == 0) {
-        const char *url = (i < argc && is_url(argv[i])) ? argv[i++] : NULL;
-        const char *branch = (i < argc) ? argv[i] : NULL;
+        const char *url = NULL, *branch = NULL, *delete_tag = NULL;
+        int tags = 0;
+        for (; i < argc; i++) {
+            if (strcmp(cmd, "push") == 0 && strcmp(argv[i], "--tags") == 0) tags = 1;
+            else if (strcmp(cmd, "push") == 0 && strcmp(argv[i], "--delete-tag") == 0) {
+                if (i + 1 >= argc) { ui_notify(UI_ERROR, "amivcs: push --delete-tag requires <name>"); return 1; }
+                delete_tag = argv[++i];
+            }
+            else if (!url && !branch && is_url(argv[i])) url = argv[i];
+            else if (!branch) branch = argv[i];
+        }
         char repo_name[256], shown_url[AC_MAX_URL + 256];
         int tries, remember = 0, ok = 0;
         if (!vcs_remote_resolve(repo.amivcs_dir, url, cfg, repo_name, sizeof(repo_name))) rc = 1;
@@ -1129,8 +1362,14 @@ static int run(int argc, char **argv, AcConfig *cfg)
             snprintf(shown_url, sizeof(shown_url), "%s/%s", cfg->server, repo_name);
             for (tries = 0; tries < 3 && !ok; tries++) {
                 if (!get_credentials(cfg, shown_url, tries > 0, &remember)) break;
-                if (strcmp(cmd, "push") == 0) ok = vcs_remote_push(&repo, cfg, repo_name, url != NULL);
-                else {
+                if (delete_tag) {
+                    char *t = rev_from_local(delete_tag);
+                    ok = t && vcs_remote_delete_tag(cfg, repo_name, t);
+                    free(t);
+                } else if (strcmp(cmd, "push") == 0) {
+                    ok = vcs_remote_push(&repo, cfg, repo_name, url != NULL);
+                    if (ok && tags) ok = vcs_remote_push_tags(&repo, cfg, repo_name);
+                } else {
                     char *b = branch ? vcs_repo_branch_name(&repo, branch) : NULL;
                     ok = vcs_remote_pull(&repo, cfg, repo_name, b);
                     free(b);

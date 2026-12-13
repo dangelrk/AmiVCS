@@ -173,6 +173,8 @@ eigene Konfiguration, eigene Zugangsdaten.</p>
 <li><a href="#cli">amivcs – Aufruf und Optionen</a></li>
 <li><a href="#lokal">amivcs – lokale Befehle</a></li>
 <li><a href="#remote">amivcs – Server-Befehle</a></li>
+<li><a href="#tags">amivcs – Tags</a></li>
+<li><a href="#blame">amivcs – blame</a></li>
 <li><a href="#gui-mui">amivcs-gui (MUI, Amiga)</a></li>
 <li><a href="#gui-qt">amivcs-gui (Qt, PC)</a></li>
 <li><a href="#workflow">Typischer Arbeitsablauf</a></li>
@@ -289,7 +291,7 @@ bleiben unberührt.</p>
 <h2 id="installation-pc">3. Installation auf dem PC</h2>
 
 <p>Auf macOS, Linux und Windows werden die Programme aus den Quellen
-gebaut (<a href="#bauen">Kapitel 19</a>) und installiert:</p>
+gebaut (<a href="#bauen">Kapitel 21</a>) und installiert:</p>
 
 <pre>make pc                 # bin/pc/amivcs
 make qt                 # bin/pc/amivcs-gui
@@ -408,18 +410,21 @@ Hilfe. Rückgabewert 0 bei Erfolg, sonst ungleich 0.</p>
 <tr><td><code>unstage &lt;pfad&gt;…</code></td><td>Vormerkung zurücknehmen: der Eintrag kehrt zum Stand des letzten Commits zurück (bei neuen Dateien fällt er weg); die Datei bleibt unverändert. <code>remove</code> ist der alte Name dafür</td></tr>
 <tr><td><code>commit -m &lt;text&gt; [-a]</code></td><td>Vorgemerktes als Commit speichern; <code>-a</code>/<code>--all</code> merkt vorher alles vor. Ohne <code>add</code> und ohne <code>-a</code> gibt es nichts zu committen. Schließt der Commit einen Merge mit Konflikten ab, bekommt er beide Eltern; <code>-m</code> darf dann fehlen („Merge branch '…'“)</td></tr>
 <tr><td><code>commit -F &lt;datei&gt; [-a]</code></td><td>wie oben, die Nachricht steht in der Datei (auch mehrzeilig)</td></tr>
-<tr><td><code>log [--all] [-n N]</code></td><td>Historie des aktuellen Branches (ID, Autor, Datum in UTC, Nachricht); folgt bei Merges nur dem ersten Elternteil. <code>--all</code> und <code>-n</code> wirken mit <code>--porcelain-out</code></td></tr>
+<tr><td><code>log [--all] [-n N] [&lt;rev&gt;]</code></td><td>Historie des aktuellen Branches, mit <code>&lt;rev&gt;</code> ab diesem Commit (ID, Autor, Datum in UTC, Nachricht). Branches und Tags, die auf einen Commit zeigen, stehen hinter seiner ID, etwa <code>commit 3f2a… (main, tag: v1.0)</code>; folgt bei Merges nur dem ersten Elternteil. <code>--all</code> und <code>-n</code> wirken mit <code>--porcelain-out</code></td></tr>
 <tr><td><code>branch</code></td><td>alle Branches, der aktuelle mit <code>*</code></td></tr>
 <tr><td><code>branch &lt;name&gt;</code></td><td>neuen Branch auf dem aktuellen Commit anlegen (ohne zu wechseln); erst nach dem ersten Commit möglich. Umlaute und Zeichen wie <code>&amp; + #</code> sind erlaubt, nicht aber Leerzeichen, <code>~ ^ : ? * [ \</code> und <code>..</code>; der Name darf nicht mit <code>/ - .</code> beginnen, nicht mit <code>/ .</code> oder <code>.lock</code> enden und höchstens 100 Byte lang sein (wie beim Server)</td></tr>
 <tr><td><code>switch &lt;branch&gt;</code></td><td>Branch wechseln und Arbeitsverzeichnis anpassen; verweigert bei vorgemerkten oder ungesicherten Änderungen an versionierten Dateien. Nicht versionierte Dateien bleiben unberührt; liegt eine davon dort, wo der Ziel-Branch eine Datei schreiben würde, wird verweigert, bevor etwas geschrieben wird</td></tr>
 <tr><td><code>checkout</code></td><td>versionierte Dateien auf den Stand des aktuellen Commits bringen (z. B. versehentlich gelöschte zurückholen); verweigert bei ungesicherten Änderungen</td></tr>
-<tr><td><code>merge &lt;branch&gt;</code></td><td>zusammenführen: „Already up to date“, „Fast-forward“ oder 3-Wege-Merge mit Merge-Commit. Textdateien werden zeilenweise zusammengeführt – Änderungen an verschiedenen Stellen derselben Datei sind kein Konflikt. Konflikte siehe <a href="#konflikte">Kapitel 12</a></td></tr>
+<tr><td><code>checkout &lt;rev&gt;</code></td><td>einen Tag oder alten Commit zum Ansehen holen; <code>HEAD</code> ist dann losgelöst („detached“), <code>commit</code> wird abgelehnt, <code>switch &lt;branch&gt;</code> kehrt zurück (siehe <a href="#tags">Kapitel 9</a>)</td></tr>
+<tr><td><code>tag [-f] [&lt;name&gt; [&lt;rev&gt;]]</code><br><code>tag -d &lt;name&gt;</code></td><td>Tags auflisten, einen Commit benennen, einen Tag versetzen (<code>-f</code>) oder löschen (<code>-d</code>), siehe <a href="#tags">Kapitel 9</a></td></tr>
+<tr><td><code>merge &lt;branch&gt;</code></td><td>zusammenführen: „Already up to date“, „Fast-forward“ oder 3-Wege-Merge mit Merge-Commit. Textdateien werden zeilenweise zusammengeführt – Änderungen an verschiedenen Stellen derselben Datei sind kein Konflikt. Konflikte siehe <a href="#konflikte">Kapitel 14</a></td></tr>
 <tr><td><code>merge --abort</code></td><td>Merge mit Konflikten abbrechen: alles, was der Merge geschrieben oder gelöscht hat, kehrt zum Stand davor zurück (auch Ihre Änderungen an Konfliktdateien); Dateien ohne Versionsverwaltung bleiben unangetastet</td></tr>
 <tr><td><code>resolve --ours|--theirs &lt;pfad&gt;…</code></td><td>Konflikt lösen, indem die ganze Datei der eigenen bzw. der anderen Seite übernommen und vorgemerkt wird</td></tr>
 <tr><td><code>diff [&lt;pfad&gt;…]</code></td><td>zeilenweise, was sich im Arbeitsverzeichnis gegenüber dem Vorgemerkten geändert hat (Unified-Format). Noch nie vorgemerkte Dateien nur, wenn sie genannt werden; Binärdateien und Dateien über 512&nbsp;KB werden nur genannt</td></tr>
 <tr><td><code>diff --staged [&lt;rev&gt;] [&lt;pfad&gt;…]</code></td><td>was der nächste Commit gegenüber <code>HEAD</code> (oder <code>&lt;rev&gt;</code>) ändert</td></tr>
 <tr><td><code>diff &lt;rev&gt; [&lt;rev&gt;] [-- &lt;pfad&gt;…]</code></td><td>Unterschied eines Commits zum Arbeitsverzeichnis bzw. zwischen zwei Commits</td></tr>
-<tr><td><code>show [&lt;rev&gt;]</code></td><td>Commit (Standard <code>HEAD</code>) mit Nachricht und seinen Änderungen gegenüber dem ersten Elternteil. <code>&lt;rev&gt;</code>: <code>HEAD</code>, Branch-Name, Commit-ID oder ihr eindeutiger Anfang (ab 4 Zeichen), jeweils auch mit <code>^</code> oder <code>~N</code> (z.&nbsp;B. <code>HEAD~2</code>)</td></tr>
+<tr><td><code>show [&lt;rev&gt;]</code></td><td>Commit (Standard <code>HEAD</code>) mit Nachricht und seinen Änderungen gegenüber dem ersten Elternteil. <code>&lt;rev&gt;</code>: <code>HEAD</code>, Branch-Name, Tag-Name, Commit-ID oder ihr eindeutiger Anfang (ab 4 Zeichen), jeweils auch mit <code>^</code> oder <code>~N</code> (z.&nbsp;B. <code>HEAD~2</code>, <code>v1.0^</code>). Heißen ein Branch und ein Tag gleich, gilt der Branch</td></tr>
+<tr><td><code>blame [--wide] [&lt;rev&gt;] [--] &lt;pfad&gt;</code></td><td>für jede Zeile der Datei den Commit, der sie zuletzt geändert hat, siehe <a href="#blame">Kapitel 10</a></td></tr>
 <tr><td><code>gc</code></td><td>lose Objekte in eine Pack-Datei packen („packed N object(s)“)</td></tr>
 <tr><td><code>cat-file &lt;oid&gt;</code></td><td>Typ und Größe eines Objekts (Fehlersuche; 32-stellige Hex-ID)</td></tr>
 <tr><td><code>version</code></td><td>Version ausgeben</td></tr>
@@ -435,7 +440,8 @@ eine Zeile je Datensatz, Felder durch Tab getrennt, Text im lokalen
 Zeichensatz, <code>\</code>/Tab/Zeilenumbruch maskiert wie bei
 <code>--args-from</code>. Datensätze: <code>format 1</code>,
 <code>branch &lt;name&gt;</code> bzw. <code>detached &lt;id&gt;</code>,
-<code>change S|U N|M|D &lt;pfad&gt;</code>, <code>ref *|- &lt;name&gt;</code>,
+<code>change S|U N|M|D &lt;pfad&gt;</code>, <code>ref *|- &lt;name&gt;</code> (bei <code>branch</code>, nur Branches),
+<code>tag &lt;name&gt; &lt;id&gt;</code> (bei <code>tag</code>, auch nach Anlegen oder Löschen),
 <code>commit &lt;id&gt; &lt;eltern&gt; &lt;zeit&gt; &lt;autor&gt;
 &lt;refs&gt; &lt;nachricht&gt;</code> (Zeit in UTC-Sekunden, Listen mit
 Komma), <code>committed &lt;id&gt;</code>, <code>msg info|warn|error
@@ -450,7 +456,9 @@ bei <code>diff</code>/<code>show</code> <code>file N|M|D &lt;pfad&gt;
 &lt;alt-id&gt; &lt;neu-id&gt; 0|1</code> (1 = binär),
 <code>hunk &lt;a&gt; &lt;anzahl&gt; &lt;b&gt; &lt;anzahl&gt;</code> und
 <code>line &lt;space|+|-&gt; &lt;text&gt; 0|1</code> (0 = ohne
-Zeilenende am Dateiende), zuletzt immer
+Zeilenende am Dateiende), bei <code>blame</code> je Commit einmal
+<code>blamecommit &lt;id&gt; &lt;autor&gt; &lt;datum&gt;</code> und je Zeile
+<code>blame &lt;zeile&gt; &lt;id&gt; &lt;zeile-im-commit&gt;</code>, zuletzt immer
 <code>end &lt;rückgabewert&gt;</code>. Ändernde Befehle hängen den neuen
 Status an. Zugangsdaten übergibt ein Programm nie auf der
 Kommandozeile, sondern über <code>--args-from</code> als
@@ -468,9 +476,10 @@ Fortschritt wird laufend angezeigt.</p>
 
 <table>
 <tr><th>Befehl</th><th>Wirkung</th></tr>
-<tr><td><code>clone &lt;url&gt; [verz]</code></td><td>holt das Server-Repository in ein neues Verzeichnis (Standard: Name aus der URL, wie bei git), legt alle Branches an, checkt <code>main</code> aus (sonst den ersten Branch) und merkt sich URL und Benutzer in <code>.amivcs/config</code>. Ein abgebrochener <code>clone</code> wird mit demselben Aufruf fortgesetzt.</td></tr>
-<tr><td><code>push [&lt;url&gt;]</code></td><td>lädt den aktuellen Branch hoch (nur fehlende Objekte, dann den Branch-Zeiger). Mit <code>&lt;url&gt;</code> wird diese Adresse benutzt, als Remote gemerkt; ohne gilt die gemerkte. Fehlt das Repository auf dem Server noch, legt <code>push</code> es an – auch wenn die URL vorher mit <code>amivcs remote</code> oder AmiVCSConfig gesetzt wurde</td></tr>
-<tr><td><code>pull [&lt;url&gt;] [&lt;branch&gt;]</code></td><td>holt den Branch (Standard: gleichnamig zum aktuellen) und führt ihn wie <code>merge</code> zusammen (bei Konflikten siehe <a href="#konflikte">Kapitel 12</a>)</td></tr>
+<tr><td><code>clone &lt;url&gt; [verz]</code></td><td>holt das Server-Repository in ein neues Verzeichnis (Standard: Name aus der URL, wie bei git), legt alle Branches an, holt die Tags, checkt <code>main</code> aus (sonst den ersten Branch) und merkt sich URL und Benutzer in <code>.amivcs/config</code>. Ein abgebrochener <code>clone</code> wird mit demselben Aufruf fortgesetzt.</td></tr>
+<tr><td><code>push [&lt;url&gt;] [--tags]</code></td><td>lädt den aktuellen Branch hoch (nur fehlende Objekte, dann den Branch-Zeiger). Mit <code>&lt;url&gt;</code> wird diese Adresse benutzt, als Remote gemerkt; ohne gilt die gemerkte. Fehlt das Repository auf dem Server noch, legt <code>push</code> es an – auch wenn die URL vorher mit <code>amivcs remote</code> oder AmiVCSConfig gesetzt wurde. Mit <code>--tags</code> folgt jeder lokale Tag, den der Server noch nicht hat (<a href="#tags">Kapitel 9</a>)</td></tr>
+<tr><td><code>push --delete-tag &lt;name&gt;</code></td><td>löscht den Tag auf dem Server; der lokale bleibt</td></tr>
+<tr><td><code>pull [&lt;url&gt;] [&lt;branch&gt;]</code></td><td>holt den Branch (Standard: gleichnamig zum aktuellen) und führt ihn wie <code>merge</code> zusammen (bei Konflikten siehe <a href="#konflikte">Kapitel 14</a>); neue Tags des Servers kommen mit</td></tr>
 <tr><td><code>remote [&lt;url&gt;]</code></td><td>zeigt bzw. setzt die Remote-URL dieses Repositorys</td></tr>
 <tr><td><code>config</code></td><td>zeigt alle Werte (global und dieses Repository; ein gemerktes Passwort verdeckt)</td></tr>
 <tr><td><code>config [--global] &lt;schlüssel&gt; [&lt;wert&gt;]</code></td><td>liest bzw. setzt einen Wert: <code>name</code>, <code>email</code> (mit <code>--global</code> die Vorgabe, sonst nur dieses Repository), <code>remote</code>, <code>user</code>, <code>pass</code> (nur Repository); global außerdem <code>verify_ssl</code>, <code>timeout</code></td></tr>
@@ -510,7 +519,83 @@ amivcs push
 # Amiga
 amivcs pull</pre>
 
-<h2 id="gui-mui">9. amivcs-gui (MUI) <span class="platform-tag">Amiga</span></h2>
+<h2 id="tags">9. amivcs – Tags</h2>
+
+<p>Ein Tag ist ein fester Name für einen Commit, etwa <code>v1.0</code>
+für den Stand einer Veröffentlichung. Anders als ein Branch wandert er
+bei neuen Commits nicht mit. Tags in AmiVCS sind einfach gehalten (wie
+„lightweight“ Tags bei git): nur ein Name für einen Commit, ohne eigene
+Nachricht.</p>
+
+<table>
+<tr><th>Befehl</th><th>Wirkung</th></tr>
+<tr><td><code>tag</code></td><td>alle Tags: Name, kurze Commit-ID und erste Zeile der Commit-Nachricht</td></tr>
+<tr><td><code>tag &lt;name&gt; [&lt;rev&gt;]</code></td><td>gibt dem Commit <code>&lt;rev&gt;</code> (Standard <code>HEAD</code>) den Namen; es gelten dieselben Regeln wie für Branch-Namen. Gibt es den Tag schon, wird abgelehnt</td></tr>
+<tr><td><code>tag -f &lt;name&gt; [&lt;rev&gt;]</code></td><td>versetzt einen vorhandenen Tag auf <code>&lt;rev&gt;</code> (Standard <code>HEAD</code>)</td></tr>
+<tr><td><code>tag -d &lt;name&gt;</code></td><td>löscht den Tag nur hier; der Server behält seine Kopie (dort löscht ihn <code>push --delete-tag</code>)</td></tr>
+<tr><td><code>checkout &lt;rev&gt;</code></td><td>holt einen Tag oder alten Commit zum Ansehen ins Arbeitsverzeichnis. <code>HEAD</code> zeigt dann direkt auf den Commit („detached“); <code>commit</code>, <code>merge</code>, <code>pull</code> und <code>push</code> lehnen ab, <code>switch &lt;branch&gt;</code> kehrt zurück. Verweigert bei ungesicherten Änderungen und während eines Merges. <code>checkout</code> ohne Angabe arbeitet wie bisher</td></tr>
+<tr><td><code>push --tags</code></td><td>lädt den aktuellen Branch hoch und danach jeden lokalen Tag, den der Server noch nicht hat</td></tr>
+<tr><td><code>push --delete-tag &lt;name&gt;</code></td><td>löscht den Tag nur auf dem Server</td></tr>
+</table>
+
+<p>Überall, wo ein <code>&lt;rev&gt;</code> erwartet wird
+(<code>show</code>, <code>diff</code>, <code>log</code>,
+<code>blame</code>, <code>checkout</code>), darf auch ein Tag-Name stehen.
+Heißen ein Branch und ein Tag gleich, gilt der Branch.</p>
+
+<div class="callout"><strong>Tags auf dem Server wandern nie</strong><br>
+Zeigt ein Tag auf dem Server auf einen anderen Commit, meldet
+<code>push --tags</code> das und lässt ihn stehen. Zum Versetzen erst
+<code>amivcs push --delete-tag &lt;name&gt;</code>, dann
+<code>amivcs push --tags</code>. <code>clone</code> und <code>pull</code>
+holen die Tags des Servers von selbst; zeigt ein Tag hier schon auf einen
+anderen Commit, bleibt der eigene, mit Warnung.</div>
+
+<p>Tags brauchen den AmiVCS-Server 0.13 oder neuer. Ein älterer Server
+wird mit „tags need an AmiVCS server 0.13 or newer“ gemeldet; alles
+andere funktioniert mit ihm weiter wie bisher. Ältere Clients (bis 0.12)
+sehen keine Tags.</p>
+
+<pre>amivcs tag v1.0
+amivcs push --tags
+amivcs log v1.0
+amivcs checkout v1.0      # alten Stand ansehen
+amivcs switch main        # zurück zum Branch</pre>
+
+<h2 id="blame">10. amivcs – blame</h2>
+
+<pre>amivcs blame [--wide] [&lt;rev&gt;] [--] &lt;pfad&gt;</pre>
+
+<p>Zeigt für jede Zeile einer Datei, welcher Commit sie zuletzt geändert
+hat – so wie die Datei in <code>&lt;rev&gt;</code> aussieht (Standard
+<code>HEAD</code>; auch ein Branch oder Tag). Nach <code>--</code> ist das
+nächste Argument immer der Pfad. Jede Zeile enthält Commit-ID
+(8&nbsp;Zeichen), Autor (8&nbsp;Zeichen), Datum (JJJJ-MM-TT),
+Zeilennummer und Text:</p>
+
+<pre>3f2a91c0 Ronny Kr 2026-11-19    12| int main(void)</pre>
+
+<p>Der Text wird gekürzt, damit die Zeile in 77&nbsp;Spalten passt (ein
+Shell-Fenster auf dem Amiga); <code>--wide</code> zeigt ihn ganz.</p>
+
+<p>Grenzen:</p>
+<ul>
+<li>Keine Erkennung von Umbenennungen: Die Zeilen einer umbenannten Datei
+gehören dem Commit, der sie umbenannt hat.</li>
+<li>Binärdateien und Dateien über 512&nbsp;KB werden abgelehnt.</li>
+<li>Bei sehr verschiedenen Fassungen (mehr als 1500 Änderungen in einem
+Bereich) gilt ein Bereich als Ganzes ersetzt; einzelne Zeilen können dann
+einem neueren Commit zugeschrieben werden.</li>
+<li>Merges: Eine Zeile, die unverändert aus einem Elternteil stammt, geht
+an den ersten Elternteil, der sie hat.</li>
+<li>Die Reihenfolge hängt nie vom Datum der Commits ab (die Uhr eines
+Amiga geht oft falsch), nur von der Historie.</li>
+</ul>
+
+<p>Auch amivcs-gui (<em>Repository &gt; Blame File…</em>) und die
+<a href="#webui">Web-Oberfläche</a> zeigen Blame.</p>
+
+<h2 id="gui-mui">11. amivcs-gui (MUI) <span class="platform-tag">Amiga</span></h2>
 
 <pre>amivcs-gui [-v] [&lt;pfad&gt;]</pre>
 
@@ -544,8 +629,8 @@ Nachricht oder ohne vorgemerkte Dateien sagt <em>Commit</em>, was fehlt,
 und setzt den Cursor ins Nachrichtenfeld.</li>
 <li>Reiter <em>History</em>: Historie aller Branches mit den Spalten
 Graph, OID, Author, Date, Message; der Graph besteht aus Zeichen
-(<code>| * </code>, <code>|/ </code>), Branch-Namen stehen in eckigen
-Klammern vor der Nachricht. Darunter <em>New Branch…</em>,
+(<code>| * </code>, <code>|/ </code>), Branch- und Tag-Namen (als
+<code>tag: v1.0</code>) stehen in eckigen Klammern vor der Nachricht. Darunter <em>New Branch…</em>,
 <em>Switch…</em>, <em>Merge…</em>, <em>Clone…</em>. Unter der Historie
 stehen die Änderungen des angeklickten Commits.</li>
 <li>Während eines Merges mit Konflikten: oben ein Hinweis mit dem Knopf
@@ -556,13 +641,23 @@ ihren Konfliktmarkern. <em>Commit</em> bleibt gesperrt, bis alle
 Konflikte gelöst sind; die Nachricht darf dann leer bleiben.</li>
 <li>Menüs: <em>Project</em> (About…, Quit), <em>Repository</em> (Init
 Repository Here, Refresh, Settings…, New Branch…, Switch Branch…, Merge
-Branch…, Abort Merge),
-<em>Remote</em> (Clone…, Push, Pull).</li>
+Branch…, Abort Merge, New Tag on Selected Commit…, Delete Tag…, Blame
+File…),
+<em>Remote</em> (Clone…, Push, Push with Tags, Pull).</li>
 </ul>
 
 <p>Switch und Merge zeigen zuerst die vorhandenen Branches an, danach
 wird der Name eingetippt. Die Kopfzeile zeigt die Remote-URL des
 Repositorys.</p>
+
+<p><em>New Tag on Selected Commit…</em> gibt dem in der History
+angeklickten Commit (sonst <code>HEAD</code>) einen Tag; <em>Delete
+Tag…</em> zeigt die Tags und löscht den eingetippten nur hier. <em>Blame
+File…</em> fragt nach der Datei (vorbelegt mit der angeklickten) und zeigt
+unter der History für jede Zeile, welcher Commit sie zuletzt geändert hat,
+so wie die Datei im angeklickten Commit (sonst <code>HEAD</code>)
+aussieht. <em>Push with Tags</em> lädt den Branch und alle neuen Tags hoch
+(<a href="#tags">Kapitel 9</a>).</p>
 
 <ul>
 <li><em>Clone…</em> fragt die Remote-URL
@@ -583,7 +678,7 @@ nach Name und E-Mail und speichert sie als globale Vorgabe.</li>
 <p>Während der Übertragung erscheint ein Fenster „Working...“ mit
 Abbrechen-Knopf. Alle Fenster merken sich ihre Position.</p>
 
-<h2 id="gui-qt">10. amivcs-gui (Qt) <span class="platform-tag">PC</span></h2>
+<h2 id="gui-qt">12. amivcs-gui (Qt) <span class="platform-tag">PC</span></h2>
 
 <pre>amivcs-gui [&lt;pfad&gt;]      # außerdem --help, --version</pre>
 
@@ -598,6 +693,8 @@ Unterschiede zur MUI-Fassung:</p>
 per Dateidialog (der Klon bekommt den Namen aus der URL).</li>
 <li>Der Commit-Graph wird grafisch gezeichnet; Diffs sind farbig
 hinterlegt, Konfliktmarker hervorgehoben.</li>
+<li><em>Blame File…</em> zeigt das Ergebnis in einem eigenen Fenster;
+<em>Delete Tag…</em> bietet die Tags in einer Auswahlliste an.</li>
 <li>Während eines Merges trägt das Nachrichtenfeld schon „Merge branch
 '…'“.</li>
 <li>Menüs <em>Repository</em>, <em>Remote</em>, <em>Help</em>; Refresh
@@ -607,7 +704,7 @@ zusätzlich in der Werkzeugleiste.</li>
 E-Mail für dieses Repository sowie die globalen Vorgaben.</li>
 </ul>
 
-<h2 id="workflow">11. Typischer Arbeitsablauf</h2>
+<h2 id="workflow">13. Typischer Arbeitsablauf</h2>
 
 <pre># allein und nur lokal
 cd meinprojekt
@@ -634,7 +731,7 @@ amivcs clone https://amivcs.example.com/meinprojekt
 # ab und zu aufräumen
 amivcs gc</pre>
 
-<h2 id="konflikte">12. Konflikte auflösen</h2>
+<h2 id="konflikte">14. Konflikte auflösen</h2>
 
 <p><code>merge</code> und <code>pull</code> führen Textdateien
 zeilenweise zusammen. Ein Konflikt entsteht nur, wo beide Seiten
@@ -690,7 +787,7 @@ Nachricht <code>Merge branch '&lt;name&gt;'</code>. <code>merge</code>,
 verweigern die Arbeit auch, solange es ungesicherte Änderungen
 gibt.</p>
 
-<h2 id="ignore">13. .amivcsignore</h2>
+<h2 id="ignore">15. .amivcsignore</h2>
 
 <p>Die Datei im Wurzelverzeichnis listet, was nicht versioniert werden
 soll. <code>amivcs init</code> legt sie so an:</p>
@@ -720,7 +817,7 @@ ein rekursives <code>add &lt;verzeichnis&gt;</code> beachten die Muster;
 ein ausdrücklich genannter Pfad wird trotzdem vorgemerkt. Beim
 Branch-Wechsel bleiben ignorierte Dateien stehen.</p>
 
-<h2 id="modell">14. Objektmodell und Grenzen</h2>
+<h2 id="modell">16. Objektmodell und Grenzen</h2>
 
 <p>Objekte sind kompakt binär kodiert, ohne Gleitkommazahlen
 (Zeitstempel sind ganze Sekunden in UTC) und ohne Kompression.</p>
@@ -730,11 +827,12 @@ Branch-Wechsel bleiben ignorierte Dateien stehen.</p>
 <tr><td>Tree</td><td>eine Verzeichnisebene: sortierte Liste aus Name, Typ, OID</td></tr>
 <tr><td>Commit</td><td>Tree-OID, 0–2 Eltern, Zeitstempel, Autor, Nachricht</td></tr>
 <tr><td>Branch</td><td>Name + Commit-OID; alle Branches in <em>einer</em> Datei <code>packed-refs</code> (spart Verzeichniseinträge auf FFS)</td></tr>
+<tr><td>Tag</td><td>Name + Commit-OID, ebenfalls in <code>packed-refs</code>; wandert anders als ein Branch nicht mit neuen Commits</td></tr>
 </table>
 
 <pre>.amivcs/
-  HEAD               aktueller Branch
-  packed-refs        alle Branches
+  HEAD               aktueller Branch (bzw. Commit, wenn losgelöst)
+  packed-refs        alle Branches und Tags
   index              Vormerkungen (die OID eines Trees)
   config             Remote-URL, Benutzer, ggf. Passwort, Name/E-Mail
   objects/&lt;2&gt;/&lt;30&gt;   lose Objekte
@@ -746,8 +844,8 @@ Branch-Wechsel bleiben ignorierte Dateien stehen.</p>
 für Textdateien bis 512&nbsp;KB, Binärdateien als Ganzes.</li>
 <li><code>amivcs log</code> zeigt nur die erste Elternlinie.</li>
 <li>Kein Aufstieg in übergeordnete Verzeichnisse.</li>
-<li>Kein Rebase, Cherry-Pick, Stash, Reflog, keine Tags, keine signierten
-Commits.</li>
+<li>Kein Rebase, Cherry-Pick, Stash, Reflog, keine signierten Commits.
+Tags sind einfache Namen ohne eigene Nachricht.</li>
 <li>Auf dem Server gehört jedes Repository genau einem Benutzer, keine
 Team-Repositories; öffentliche Repositories können andere nur im Browser
 ansehen.</li>
@@ -765,7 +863,7 @@ amivcs commit -m "Lange Dateinamen erlaubt"</pre>
 <p><strong>Auschecken auf FFS:</strong> <code>clone</code>, <code>switch</code>, <code>pull</code> und <code>merge</code> prüfen vorher, ob jeder Name auf das Laufwerk passt. Passt einer nicht, bricht der Befehl ab und ändert nichts; die Meldung nennt die Datei. Bei einem Konflikt heißt die Kopie der anderen Seite normalerweise <code>&lt;Name&gt;.theirs</code>; wäre das zu lang, wird der Name davor gekürzt, die Endung <code>.theirs</code> bleibt.</p>
 <p><strong>Lange Namen auf dem Amiga:</strong> Ab AmigaOS&nbsp;3.2 kann FFS lange Namen (bis 107&nbsp;Zeichen), wenn die Partition mit dem Dateisystemtyp <code>DOS\7</code> (oder <code>DOS\6</code>) formatiert ist. SFS und PFS3 können ebenfalls lange Namen. Die Programme erkennen das selbst und nutzen dann die volle Länge.</p>
 
-<h2 id="server">15. Server einrichten</h2>
+<h2 id="server">17. Server einrichten</h2>
 
 <p>Der Server liegt dem Archiv als Schublade <code>Server</code> bei und läuft auf einem gewöhnlichen
 Webserver: PHP ≥ 7.4 mit <code>pdo_mysql</code> und <code>mbstring</code>, MariaDB oder MySQL,
@@ -813,7 +911,7 @@ Web-Oberfläche an.
 Datensicherung: Datenbank <strong>und</strong> Speicherverzeichnis
 gemeinsam sichern.</p>
 
-<h2 id="webui">16. Web-Oberfläche <span class="platform-tag">Browser</span></h2>
+<h2 id="webui">18. Web-Oberfläche <span class="platform-tag">Browser</span></h2>
 
 <p>Unter <code>https://amivcs.example.com/</code> (Adresse Ihres Servers)
 bedient sich AmiVCS im Browser ähnlich wie Gitea: Anmeldung mit denselben
@@ -829,6 +927,8 @@ Amiga-Textdateien in ISO-8859-1 werden richtig angezeigt (Hinweis
 <li><strong>Commit</strong>: Nachricht, Autor, Eltern, geänderte Dateien und
 zeilenweise Änderungen.</li>
 <li><strong>Branches</strong> mit letztem Commit und Standard-Branch.</li>
+<li><strong>Tags</strong>: Liste mit ZIP-Download je Tag; Tags stehen auch in der Auswahl der Branches und Commits.</li>
+<li><strong>Blame</strong>: Knopf <em>Blame</em> in der Ansicht einer Textdatei. Gelesen werden höchstens 500 Commits (einstellbar mit <code>AMIVCS_BLAME_MAX_COMMITS</code> in <code>config.php</code>); was dann noch offen ist, steht beim ältesten gelesenen Commit.</li>
 <li><strong>Einstellungen</strong> (nur Eigentümer): Beschreibung,
 öffentlich/privat, Standard-Branch, Löschen.</li>
 <li><strong>Persönliche Einstellungen</strong>: Profil, Passwort,
@@ -842,7 +942,7 @@ Pull bleiben immer dem Eigentümer vorbehalten. Neue Commits entstehen nur
 auf dem Client – im Browser wird nichts geändert außer den
 Repository-Einstellungen.</p>
 
-<h2 id="api">17. Server-API</h2>
+<h2 id="api">19. Server-API</h2>
 
 <p><code>https://&lt;host&gt;/api.php?action=…</code>, HTTP-Basic-Auth bei
 jeder Anfrage (Kontopasswort oder App-Passwort; nach 5 Fehlversuchen
@@ -853,14 +953,14 @@ jeder Anfrage (Kontopasswort oder App-Passwort; nach 5 Fehlversuchen
 <tr><th>Aktion</th><th>Bedeutung</th></tr>
 <tr><td><code>status</code></td><td>Version/Erreichbarkeit</td></tr>
 <tr><td><code>create-repo&amp;repo=</code></td><td>Repository für den angemeldeten Benutzer anlegen (409, falls vorhanden)</td></tr>
-<tr><td><code>refs&amp;repo=</code></td><td>alle Branches (Name + OID)</td></tr>
+<tr><td><code>refs&amp;repo=</code></td><td>alle Branches (Name + OID); mit <code>&amp;tags=1</code> stattdessen alle Tags (seit 0.13)</td></tr>
 <tr><td><code>has&amp;repo=&amp;oids=</code></td><td>welche der kommagetrennten OIDs schon vorhanden sind</td></tr>
 <tr><td><code>put-object&amp;repo=&amp;oid=&amp;type=</code></td><td>Objekt hochladen (POST, Body = Rohbytes); 422, wenn der Inhalt nicht zur OID passt, 413 bei Übergröße</td></tr>
 <tr><td><code>get-object&amp;repo=&amp;oid=</code></td><td>Objekt herunterladen (Header <code>X-Amivcs-Type</code>)</td></tr>
-<tr><td><code>update-ref&amp;repo=&amp;name=&amp;old=&amp;new=</code></td><td>Branch per Compare-and-Swap setzen; 409, wenn <code>old</code> nicht mehr stimmt</td></tr>
+<tr><td><code>update-ref&amp;repo=&amp;name=&amp;old=&amp;new=</code></td><td>Branch oder Tag (<code>refs/tags/…</code>, seit 0.13) per Compare-and-Swap setzen; 409, wenn <code>old</code> nicht mehr stimmt. Tags werden nur angelegt (<code>old</code> leer) oder gelöscht (<code>new</code> leer), nie versetzt</td></tr>
 </table>
 
-<h2 id="fehlersuche">18. Fehlersuche</h2>
+<h2 id="fehlersuche">20. Fehlersuche</h2>
 <table>
 <tr><th>Meldung / Symptom</th><th>Ursache und Abhilfe</th></tr>
 <tr><td><code>not an AMIVCS repository (no .amivcs/ here -- run from the repo root)</code></td><td>im Wurzelverzeichnis des Repositorys aufrufen</td></tr>
@@ -875,6 +975,9 @@ jeder Anfrage (Kontopasswort oder App-Passwort; nach 5 Fehlversuchen
 <tr><td><code>… is not a repository URL (https://server/&lt;name&gt;)</code></td><td>die Adresse braucht Schema, Server und den Namen des Repositorys, z.&nbsp;B. <code>https://amivcs.example.com/projekt</code></td></tr>
 <tr><td><code>login refused … -- wrong user or password</code></td><td>Benutzer oder Passwort falsch; <code>amivcs</code> fragt neu. Ein falsch gemerktes Passwort vergisst <code>amivcs config --unset pass</code></td></tr>
 <tr><td><code>rejected -- the server has commits you don't have; pull and merge first</code></td><td>jemand hat vorher gepusht: <code>amivcs pull</code>, ggf. <a href="#konflikte">Konflikte</a> lösen, erneut <code>push</code></td></tr>
+<tr><td><code>HEAD is detached -- switch to a branch first</code></td><td>nach <code>checkout &lt;rev&gt;</code> ist kein Branch aktiv: mit <code>amivcs switch &lt;branch&gt;</code> zurückkehren, dann committen</td></tr>
+<tr><td><code>the server refuses tag … -- tags need an AmiVCS server 0.13 or newer</code></td><td>der Server ist älter als 0.13; Branches funktionieren weiter, für Tags den Server aktualisieren</td></tr>
+<tr><td><code>tag … points elsewhere on the server -- not changed</code></td><td>auf dem Server wandert ein Tag nie: erst <code>amivcs push --delete-tag &lt;name&gt;</code>, dann <code>amivcs push --tags</code></td></tr>
 <tr><td><code>network error, retrying</code> / <code>clone</code> bricht ab</td><td>Die Leitung ist abgerissen oder hing länger als <code>timeout</code> Sekunden (Standard 120) ohne Daten. <code>amivcs</code> versucht jede Anfrage bis zu dreimal; bei sehr langsamen Leitungen <code>timeout=300</code> setzen. Einen abgebrochenen <code>clone</code> mit demselben Aufruf fortsetzen.</td></tr>
 <tr><td><code>... would be one file here</code> (bei <code>clone</code>, <code>switch</code>, <code>merge</code>)</td><td>Zwei Namen im Repository wären auf diesem Rechner dieselbe Datei: sie unterscheiden sich nur in Groß-/Kleinschreibung (<code>README</code> und <code>Readme</code>, auch <code>Äpfel</code> und <code>äpfel</code>), oder beide enthalten ein Zeichen, das der lokale Zeichensatz nicht kennt. Es wird nichts geschrieben; ein <code>clone</code> wird ganz zurückgenommen (ein neu angelegtes Verzeichnis verschwindet wieder). Einen der beiden Namen auf einem System umbenennen, das sie unterscheidet (z.&nbsp;B. Linux), pushen und erneut klonen.</td></tr>
 <tr><td><code>network error</code>, Meldungen zu bsdsocket.library/AmiSSL</td><td>TCP/IP-Stack online? AmiSSL 6 installiert? Auf dem Amiga nur <code>https://</code>. Diese Meldungen der gemeinsamen HTTP-Bibliothek beginnen mit <code>amicloudcore:</code></td></tr>
@@ -885,7 +988,7 @@ jeder Anfrage (Kontopasswort oder App-Passwort; nach 5 Fehlversuchen
 <tr><td><code>HTTPS required</code> vom Server</td><td>per <code>http://</code> statt <code>https://</code> aufgerufen</td></tr>
 </table>
 
-<h2 id="bauen">19. Bauen aus den Quellen</h2>
+<h2 id="bauen">21. Bauen aus den Quellen</h2>
 
 <p>Die Quellen liegen auf GitHub: <a href="https://github.com/dangelrk/AmiVCS">github.com/dangelrk/AmiVCS</a>; die Amiga-Programme gibt es auch als Archiv auf Aminet.</p>
 
@@ -903,7 +1006,7 @@ stehen oben im Skript. <code>Build-Amiga</code> wurde auf dem Host
 gegengeprüft, auf echter Hardware aber noch nicht getestet. Vollständige
 Anleitung: <code>docs/BUILD.md</code>.</p>
 
-<h2 id="lizenz">20. Lizenz, Autor, Versionen</h2>
+<h2 id="lizenz">22. Lizenz, Autor, Versionen</h2>
 
 <p>AmiVCS – Copyright © 2026 Ronny Krueger. Freie Software unter der
 <strong>GNU General Public License, Version 3 oder später</strong>
@@ -919,6 +1022,7 @@ Schwesterprojekte: AmiCloudCore, AmiCloud, AmiOwnCloud.</p>
 
 <table>
 <tr><th>Datum</th><th>Änderung</th></tr>
+<tr><td>0.13</td><td>Programmversion 0.13: Tags – <code>amivcs tag</code> listet Tags, benennt einen Commit (etwa <code>v1.0</code>), versetzt (<code>-f</code>) und löscht (<code>-d</code>) Tags; ein Tag-Name gilt überall als <code>&lt;rev&gt;</code>; <code>push --tags</code> lädt Tags hoch, <code>push --delete-tag</code> löscht einen auf dem Server, <code>clone</code> und <code>pull</code> holen sie (braucht den Server ab 0.13). <code>checkout &lt;rev&gt;</code> holt einen Tag oder alten Commit zum Ansehen (<code>HEAD</code> losgelöst, <code>switch</code> kehrt zurück). <code>log [&lt;rev&gt;]</code> zeigt die Historie ab <code>&lt;rev&gt;</code>; Commits tragen ihre Branches und Tags, etwa „(main, tag: v1.0)“. Neu: <code>amivcs blame</code> zeigt, welcher Commit jede Zeile zuletzt geändert hat. amivcs-gui: <em>New Tag on Selected Commit…</em>, <em>Delete Tag…</em>, <em>Blame File…</em> und <em>Push with Tags</em>; die History zeigt Tags. Web-Oberfläche: Reiter <em>Tags</em>, Tags in der Branch-Auswahl und ein Knopf <em>Blame</em> bei Textdateien. <code>--porcelain-out</code>: neue Datensätze <code>tag</code>, <code>blamecommit</code> und <code>blame</code>; <code>ref</code> nennt nur noch Branches.</td></tr>
 <tr><td>13.12.2026</td><td>Programmversion 0.12: gebaut mit AmiSSL 6.2 (OpenSSL 4); für clone/push/pull wird jetzt AmiSSL 6.2 oder neuer gebraucht, mit einem älteren AmiSSL kommt „AmiSSL 6 required (installed AmiSSL is too old)“. amivcs-gui (MUI): Die Kopfzeile rutschte bei großer Bildschirmschrift unter die Reiter – behoben. Handbuch auch auf Englisch (<code>AmiVCS_english.guide</code>, <code>AmiVCS-Manual.html</code>); der Installer fragt, welche Sprache er installiert.</td></tr>
 <tr><td>19.11.2026</td><td>Programmversion 0.11: Diff und Merge – Textdateien werden zeilenweise zusammengeführt, Konflikte bekommen Marker wie bei git; neu sind <code>merge --abort</code>, <code>resolve --ours/--theirs</code>, <code>diff</code> und <code>show</code>, amivcs-gui zeigt Diffs und offene Konflikte. Klassisches FFS (30 Zeichen): <code>gc</code> konnte dort ein Repository zerstören, weil Pack und Index denselben Namen bekamen – behoben, alte Packs bleiben lesbar; <code>clone</code>, <code>switch</code>, <code>checkout</code>, <code>pull</code> und <code>merge</code> prüfen vor dem ersten Schreiben, ob alle Namen auf das Laufwerk passen; <code>commit</code> nimmt standardmäßig keine neuen Namen über 30 Zeichen an (Amiga-Modus, pro Projekt abschaltbar mit <code>amivcs config longnames on</code>, in AmiVCSConfig oder amivcs-gui); <code>log -n &lt;Zahl&gt;</code> und <code>log --all</code> wirken jetzt auch in der normalen Ausgabe. Benötigt jetzt AmiSSL 5.27 oder neuer (nur für clone/push/pull). Eine von einem anderen Programm gesperrte Datei (z.&nbsp;B. ein Log in RAM:) brach <code>status</code>, <code>add</code> und amivcs-gui still ab (amivcs-gui meldete „kein Repository“) – jetzt Warnung, die Datei wird übersprungen bzw. gilt als unverändert, <code>add</code> stellt ihre Löschung nicht mehr bereit. amivcs-gui: Fenster „Working...“ mit Datei, Fortschritt und Abbrechen beim Vormerken, Rescan und Commit mit -a; „Stage all“ und „Stage selected“ sind deutlich schneller. <code>add .</code> merkt alles vor wie <code>add -A</code>.</td></tr>
 <tr><td>08.11.2026</td><td>Programmversion 0.10: Remote-URL pro Repository wie bei git (<code>clone</code>/<code>push</code>/<code>pull &lt;url&gt;</code>, <code>remote</code>), Benutzer und Passwort werden bei Bedarf gefragt und auf Wunsch im Repository gemerkt, Name und E-Mail des Autors wie bei git (<code>config</code>, global oder pro Repository, auch für Merge-Commits), <code>commit</code> ohne Namen lehnt ab; AmiVCSConfig ersetzt AMIVCSPrefs, <code>amivcs.cfg</code> wird nicht mehr gelesen; <code>push</code> legt ein fehlendes Repository auch bei vorher gesetzter URL an; amivcs-gui: Login-Fenster, Repository &gt; Settings, Remote-URL in der Kopfzeile, Rescan liest den Arbeitsbaum wirklich neu ein, Fenster merken ihre Position</td></tr>

@@ -272,9 +272,16 @@ int vcs_repo_resolve_rev(VcsRepo *repo, const char *rev, VcsOid *out)
     if (!found) {
         VcsRefList refs;
         char fullname[300];
-        snprintf(fullname, sizeof(fullname), "%s%s", VCS_REF_PREFIX, base);
+        /* branch first, then tag (git's order); a branch "tags/x" is a
+         * branch, never the tag x */
         if (vcs_refs_load(repo->amivcs_dir, &refs)) {
-            VcsRef *r = vcs_refs_find(&refs, fullname);
+            VcsRef *r;
+            snprintf(fullname, sizeof(fullname), "%s%s", VCS_REF_PREFIX, base);
+            r = vcs_refs_find(&refs, fullname);
+            if (!r) {
+                snprintf(fullname, sizeof(fullname), "%s%s", VCS_TAG_PREFIX, base);
+                r = vcs_refs_find(&refs, fullname);
+            }
             if (r) { *out = r->oid; found = 1; }
             vcs_refs_free(&refs);
         }

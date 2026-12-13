@@ -4,7 +4,8 @@
 # CLI-Test ohne Server (make test): Ausgabe fuer Programme
 # (--porcelain-out), Argumente aus Dateien, commit -F, unstage, Loeschen
 # bereitstellen, unversionierte Dateien bei switch/merge, Sperrdatei,
-# Zeilen-Merge mit Konfliktmarkern, merge --abort, resolve, diff/show.
+# Zeilen-Merge mit Konfliktmarkern, merge --abort, resolve, diff/show,
+# Tags, log/checkout <rev> und blame (seit 0.13).
 # Braucht bin/pc/amivcs (make pc).
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -356,6 +357,64 @@ else
   chk "switch mit gesperrter Datei verweigert" has 'branch\tmain'
   chmod 644 log.txt neu.log
 fi
+
+echo "== Tags"
+mkdir "$T/tg" && cd "$T/tg" || exit 1
+"$V" init >/dev/null
+printf 'a\nb\nc\n' > f.txt; "$V" add f.txt >/dev/null; "$V" commit -m eins >/dev/null 2>&1
+"$V" tag v1 >/dev/null 2>&1
+v tag
+chk "tag angelegt (porcelain)" has 'tag\tv1\t'
+printf 'a\nB\nc\nd\n' > f.txt; "$V" commit -a -m zwei >/dev/null 2>&1
+"$V" branch seite >/dev/null 2>&1
+v branch
+chk "branch-Liste ohne Tags" sh -c "! grep -q 'ref.*v1' '$O'"
+chk "Tag ueberlebt branch-Anlage" grep -q 'refs/tags/v1' .amivcs/packed-refs
+"$V" tag v1 >/dev/null 2>&1; chk "vorhandener Tag ohne -f abgelehnt" test $? -ne 0
+"$V" tag 'a..b' >/dev/null 2>&1; chk "ungueltiger Tagname abgelehnt" test $? -ne 0
+"$V" log -n 5 > "$T/log" 2>&1
+chk "log zeigt tag: v1" grep -q '(tag: v1)' "$T/log"
+"$V" log v1 > "$T/log" 2>&1
+chk "log <tag> beginnt beim Tag" sh -c "test \$(grep -c '^commit' '$T/log') -eq 1"
+"$V" show v1 > "$T/log" 2>&1
+chk "show <tag>" grep -q 'eins' "$T/log"
+"$V" checkout v1 >/dev/null 2>&1
+chk "checkout <tag> stellt alten Stand her" sh -c "test \"\$(cat f.txt)\" = \"\$(printf 'a\nb\nc')\""
+"$V" commit -a -m x >/dev/null 2>&1; chk "commit bei losgeloestem HEAD abgelehnt" test $? -ne 0
+"$V" switch main >/dev/null 2>&1
+chk "switch zurueck" grep -q '^d$' f.txt
+"$V" tag -f v1 HEAD >/dev/null 2>&1
+v tag; chk "tag -f versetzt" sh -c "grep -q \"tag	v1	\$(sed -n 's/ refs\/heads\/main//p' .amivcs/packed-refs)\" '$O'"
+"$V" tag -d v1 >/dev/null 2>&1
+v tag; chk "tag -d loescht" sh -c "! grep -q '^tag' '$O'"
+
+echo "== Blame"
+"$V" switch seite >/dev/null 2>&1
+printf 'z\na\nB\nc\nd\n' > f.txt; "$V" commit -a -m seite >/dev/null 2>&1
+"$V" switch main >/dev/null 2>&1
+printf 'a\nB\nc\nd\ne\n' > f.txt; "$V" commit -a -m drei >/dev/null 2>&1
+"$V" merge seite >/dev/null 2>&1
+id() { "$V" log --all | awk -v m="$1" '/^commit/{c=$2} $0 ~ "^    "m"$"{print substr(c,1,8); exit}'; }
+E=$(id eins); Z=$(id zwei); S=$(id seite); D=$(id drei)
+"$V" blame f.txt > "$T/bl" 2>&1
+line() { sed -n "${1}p" "$T/bl" | cut -c1-8; }
+chk "blame: Zeile 1 aus dem Seitenbranch" test "$(line 1)" = "$S"
+chk "blame: Zeile 2 aus dem ersten Commit" test "$(line 2)" = "$E"
+chk "blame: Zeile 3 aus zwei" test "$(line 3)" = "$Z"
+chk "blame: Zeile 6 aus drei" test "$(line 6)" = "$D"
+chk "blame: Zeilentext" sh -c "sed -n 6p '$T/bl' | grep -q '| e\$'"
+"$V" blame "$E" f.txt > "$T/bl" 2>&1
+chk "blame <rev>" sh -c "test \$(grep -c \"^$E\" '$T/bl') -eq 3"
+v blame f.txt
+chk "blame porcelain" has 'blame\t6\t'
+"$V" blame ./f.txt >/dev/null 2>&1; chk "blame ./pfad" test $? -eq 0
+"$V" checkout seite >/dev/null 2>&1
+v status; chk "checkout <branch> wechselt den Branch" has 'branch\tseite'
+"$V" switch main >/dev/null 2>&1
+"$V" push --delete-tag >/dev/null 2>"$T/err"; chk "push --delete-tag ohne Namen" grep -q 'requires <name>' "$T/err"
+"$V" blame fehlt.txt >/dev/null 2>&1; chk "blame unbekannte Datei" test $? -ne 0
+printf '\000\001' > bin.dat; "$V" add bin.dat >/dev/null; "$V" commit -m bin >/dev/null 2>&1
+"$V" blame bin.dat >/dev/null 2>&1; chk "blame Binaerdatei abgelehnt" test $? -ne 0
 
 echo "== Ergebnis: $PASSED ok, $FAILED fehlgeschlagen =="
 [ "$FAILED" -eq 0 ]

@@ -79,6 +79,7 @@ class GraphLayout
             if ($r['oid'] !== '' && isset($decorations[$r['oid']])) {
                 $short = $r['name'];
                 if (strncmp($short, 'refs/heads/', 11) === 0) $short = substr($short, 11);
+                elseif (strncmp($short, 'refs/tags/', 10) === 0) $short = 'tag: ' . substr($short, 10);
                 $decorations[$r['oid']][] = $short;
             }
         }

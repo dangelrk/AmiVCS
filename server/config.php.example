@@ -27,3 +27,8 @@ define('AMIVCS_MAX_UPLOAD', 100 * 1024 * 1024);
 /* Local development only (php -S can't do TLS): allow plain HTTP.
  * Never set this in production! */
 /* define('AMIVCS_ALLOW_HTTP', true); */
+
+/* Blame in der Web-Oberflaeche liest hoechstens so viele Commits
+ * (Voreinstellung 500); was dann noch offen ist, steht beim aeltesten
+ * gelesenen Commit. */
+/* define('AMIVCS_BLAME_MAX_COMMITS', 500); */

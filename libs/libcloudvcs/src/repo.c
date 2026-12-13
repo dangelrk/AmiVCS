@@ -16,6 +16,8 @@
  * before every commit) never touches the object store at all.
  */
 #include "repo.h"
+#include "tag.h"
+#include "repodiff.h"
 #include "index.h"
 #include "mergestate.h"
 #include "ignore.h"
@@ -1129,12 +1131,18 @@ static void log_list_append(VcsLogList *list, const VcsOid *oid, const VcsCommit
  * for the GUI's history graph. */
 int vcs_repo_log_raw(VcsRepo *repo, VcsLogList *out)
 {
+    return vcs_repo_log_raw_from(repo, NULL, out);
+}
+
+int vcs_repo_log_raw_from(VcsRepo *repo, const VcsOid *start, VcsLogList *out)
+{
     VcsOid cur;
 
     out->items = NULL;
     out->n = out->cap = 0;
 
-    if (!vcs_head_resolve(repo->amivcs_dir, &cur)) return 0;
+    if (start) cur = *start;
+    else if (!vcs_head_resolve(repo->amivcs_dir, &cur)) return 0;
 
     while (!vcs_oid_is_zero(&cur)) {
         VcsCommit c;
@@ -1251,33 +1259,34 @@ int vcs_repo_log_all_raw(VcsRepo *repo, VcsLogList *out)
     vcs_oidset_free(&queued);
     vcs_oidset_free(&visited);
 
-    /* Decorate: for each branch tip, append its short name to the
-     * matching entry's decoration (a tip commit may be shared by several
-     * branches, hence ", "-joined rather than overwritten). */
-    for (i = 0; i < refs.n; i++) {
-        int j;
-        if (vcs_oid_is_zero(&refs.items[i].oid)) continue;
-        for (j = 0; j < out->n; j++) {
-            if (vcs_oid_equal(&out->items[j].oid, &refs.items[i].oid)) {
-                const char *short_name = refs.items[i].name + strlen(VCS_REF_PREFIX);
-                char *deco = out->items[j].decoration;
-                size_t curlen = strlen(deco);
-                if (curlen > 0 && curlen + 2 < sizeof(out->items[j].decoration)) strcat(deco, ", ");
-                strncat(deco, short_name, sizeof(out->items[j].decoration) - strlen(deco) - 1);
-                break;
-            }
-        }
-    }
+    /* Decorate: branch short names and "tag: <name>" of every ref that
+     * points at the entry (a commit may carry several, ", "-joined). */
+    for (i = 0; i < out->n; i++)
+        vcs_decorate(&refs, &out->items[i].oid, out->items[i].decoration,
+                     sizeof(out->items[i].decoration));
     vcs_refs_free(&refs);
     return 1;
 }
 
 int vcs_repo_log(VcsRepo *repo, int all, long limit)
 {
+    return vcs_repo_log_from(repo, NULL, all, limit);
+}
+
+int vcs_repo_log_from(VcsRepo *repo, const VcsOid *start, int all, long limit)
+{
     VcsLogList log;
+    VcsRefList refs;
     int i;
 
-    if (!(all ? vcs_repo_log_all_raw(repo, &log) : vcs_repo_log_raw(repo, &log))) return 0;
+    if (!(all ? vcs_repo_log_all_raw(repo, &log) : vcs_repo_log_raw_from(repo, start, &log))) return 0;
+    /* the plain log is decorated too (branches, tags), as git log does */
+    if (!all && vcs_refs_load(repo->amivcs_dir, &refs)) {
+        for (i = 0; i < log.n; i++)
+            vcs_decorate(&refs, &log.items[i].oid, log.items[i].decoration,
+                         sizeof(log.items[i].decoration));
+        vcs_refs_free(&refs);
+    }
     if (log.n == 0) { printf("(no commits yet)\n"); vcs_loglist_free(&log); return 1; }
 
     for (i = 0; i < log.n && (limit <= 0 || i < limit); i++) {
@@ -1292,7 +1301,13 @@ int vcs_repo_log(VcsRepo *repo, int all, long limit)
         {
             char *author = vcs_text_to_local(log.items[i].author);
             char *msg = vcs_text_to_local(log.items[i].message ? log.items[i].message : "");
-            printf("commit %s\n", hex);
+            if (log.items[i].decoration[0]) {
+                char deco[256];
+                vcs_text_to_local_buf(log.items[i].decoration, deco, sizeof(deco));
+                printf("commit %s (%s)\n", hex, deco);
+            } else {
+                printf("commit %s\n", hex);
+            }
             printf("Author: %s\n", author ? author : log.items[i].author);
             printf("Date:   %s UTC\n", timebuf);
             printf("\n    %s\n\n", msg ? msg : "");
@@ -1352,6 +1367,7 @@ int vcs_repo_branch(VcsRepo *repo, const char *name)
     VcsRefList refs;
     VcsHead head;
 
+    /* the whole list: the create path below saves it again, tags included */
     if (!vcs_refs_load(repo->amivcs_dir, &refs)) return 0;
 
     if (!name) {
@@ -1359,7 +1375,9 @@ int vcs_repo_branch(VcsRepo *repo, const char *name)
         vcs_head_load(repo->amivcs_dir, &head);
         for (i = 0; i < refs.n; i++) {
             const char *short_name = refs.items[i].name + strlen(VCS_REF_PREFIX);
-            int is_current = !head.detached && strcmp(short_name, head.branch) == 0;
+            int is_current;
+            if (!vcs_ref_has_prefix(refs.items[i].name, VCS_REF_PREFIX)) continue;   /* tags */
+            is_current = !head.detached && strcmp(short_name, head.branch) == 0;
             {
                 char *shown = vcs_text_to_local(short_name);
                 printf("%s %s\n", is_current ? "*" : " ", shown ? shown : short_name);
@@ -1463,4 +1481,23 @@ int vcs_repo_checkout(VcsRepo *repo)
     if (!vcs_repo_materialize_tree(repo, &head_tree)) return 0;
     vcs_index_reset_to(repo->amivcs_dir, &head_tree);
     return 1;
+}
+
+int vcs_repo_checkout_commit(VcsRepo *repo, const VcsOid *commit)
+{
+    VcsOid tree_oid;
+    int dirty;
+
+    if (refuse_during_merge(repo)) return 0;
+    dirty = vcs_repo_is_dirty(repo);
+    if (dirty != 0) {
+        ui_notify(UI_ERROR, dirty < 0
+            ? "amivcs: could not check working tree state"
+            : "amivcs: working tree has uncommitted changes -- commit first");
+        return 0;
+    }
+    if (!vcs_commit_tree(&repo->store, commit, &tree_oid)) return 0;
+    if (!vcs_repo_materialize_tree(repo, &tree_oid)) return 0;
+    vcs_index_reset_to(repo->amivcs_dir, &tree_oid);
+    return vcs_head_set_detached(repo->amivcs_dir, commit);
 }

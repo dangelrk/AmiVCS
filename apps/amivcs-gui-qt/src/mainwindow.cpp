@@ -44,6 +44,11 @@ extern "C" {
 #include <QVector>
 #include <QPair>
 #include <cstring>
+#include <QApplication>
+#include <QDateTime>
+#include <QDialog>
+#include "tag.h"
+#include "refs.h"
 
 // ---- diff rendering (repodiff.h sink -> coloured lines) ----
 namespace {
@@ -339,10 +344,15 @@ MainWindow::MainWindow(const QString &cwd, const AcConfig &cfg, QWidget *parent)
     m_actSwitch = repoMenu->addAction(tr("&Switch Branch..."), this, &MainWindow::onSwitchBranch);
     m_actMerge = repoMenu->addAction(tr("&Merge Branch..."), this, &MainWindow::onMerge);
     m_actAbortMerge = repoMenu->addAction(tr("&Abort Merge"), this, &MainWindow::onAbortMerge);
+    repoMenu->addSeparator();
+    m_actNewTag = repoMenu->addAction(tr("New &Tag on Selected Commit..."), this, &MainWindow::onNewTag);
+    m_actDeleteTag = repoMenu->addAction(tr("&Delete Tag..."), this, &MainWindow::onDeleteTag);
+    m_actBlame = repoMenu->addAction(tr("&Blame File..."), this, &MainWindow::onBlame);
 
     auto *remoteMenu = menuBar()->addMenu(tr("Remo&te"));
     m_actClone = remoteMenu->addAction(tr("&Clone..."), this, &MainWindow::onClone);
     m_actPush = remoteMenu->addAction(tr("&Push"), this, &MainWindow::onPush);
+    m_actPushTags = remoteMenu->addAction(tr("Push with &Tags"), this, &MainWindow::onPushTags);
     m_actPull = remoteMenu->addAction(tr("Pu&ll..."), this, &MainWindow::onPull);
 
     auto *helpMenu = menuBar()->addMenu(tr("&Help"));
@@ -509,6 +519,10 @@ void MainWindow::updateActionsEnabled()
     m_pushBtn->setEnabled(open);
     m_pullBtn->setEnabled(open);
     m_actSettings->setEnabled(open);
+    m_actNewTag->setEnabled(open && m_session.log_all.n > 0);
+    m_actDeleteTag->setEnabled(open && m_session.tags.n > 0);
+    m_actBlame->setEnabled(open && m_session.log_all.n > 0);
+    m_actPushTags->setEnabled(open);
 }
 
 // The right-hand pane: what changed in the selected file, as a line
@@ -902,6 +916,129 @@ void MainWindow::onPush()
         if (!ok || url.isEmpty()) return;
     }
     startRemoteJob(RemoteJob::Push, url, QString(), 0);
+}
+
+void MainWindow::onPushTags()
+{
+    if (!m_session.is_open) return;
+    char url[AC_MAX_URL + 256], user[128];
+    int hasPass = 0;
+    if (!vcsgui_remote_info(&m_session, url, sizeof(url), user, sizeof(user), &hasPass) || !url[0]) {
+        QMessageBox::information(this, tr("Push with Tags"),
+                                 tr("This repository has no remote yet. Push it once first."));
+        return;
+    }
+    startRemoteJob(RemoteJob::PushTags, QString(), QString(), 0);
+}
+
+// The commit selected in the history, else HEAD's (the newest of log_all
+// is not necessarily HEAD: take the branch HEAD names).
+bool MainWindow::selectedOrHeadCommit(VcsOid *out, QString *label)
+{
+    const QModelIndex idx = m_historyView->currentIndex();
+    if (idx.isValid() && idx.row() < m_session.log_all.n) {
+        *out = m_session.log_all.items[idx.row()].oid;
+        char hex[VCS_OID_HEX];
+        vcs_oid_to_hex(out, hex);
+        *label = QString::fromLatin1(hex).left(8);
+        return true;
+    }
+    if (!vcs_head_resolve(m_session.repo.amivcs_dir, out)) return false;
+    *label = QStringLiteral("HEAD");
+    return true;
+}
+
+void MainWindow::onNewTag()
+{
+    VcsOid commit;
+    QString label;
+    if (!selectedOrHeadCommit(&commit, &label)) return;
+    bool ok;
+    const QString name = QInputDialog::getText(this, tr("New Tag"),
+        tr("Tag name for commit %1 (e.g. v1.0):").arg(label), QLineEdit::Normal, QString(), &ok);
+    if (!ok || name.isEmpty()) return;
+    if (!vcsgui_tag_create(&m_session, name.toUtf8().constData(), &commit))
+        QMessageBox::warning(this, tr("New Tag"), QString::fromUtf8(vcsgui_last_message()));
+    else
+        statusBar()->showMessage(tr("Tag created. \"Push with Tags\" sends it to the server."), 5000);
+    refreshUI();
+}
+
+void MainWindow::onDeleteTag()
+{
+    QStringList names;
+    for (int i = 0; i < m_session.tags.n; i++)
+        names << QString::fromUtf8(m_session.tags.items[i].name + std::strlen(VCS_TAG_PREFIX));
+    if (names.isEmpty()) return;
+    bool ok;
+    const QString chosen = QInputDialog::getItem(this, tr("Delete Tag"),
+        tr("Delete which tag? (Only here -- the server keeps its copy.)"), names, 0, false, &ok);
+    if (!ok || chosen.isEmpty()) return;
+    if (!vcsgui_tag_delete(&m_session, chosen.toUtf8().constData()))
+        QMessageBox::warning(this, tr("Delete Tag"), QString::fromUtf8(vcsgui_last_message()));
+    refreshUI();
+}
+
+// Who last changed each line: of the file selected in a list (else asked
+// for), as it is in the selected commit (else HEAD).
+void MainWindow::onBlame()
+{
+    VcsOid commit;
+    QString label;
+    if (!selectedOrHeadCommit(&commit, &label)) return;
+    QByteArray path;
+    QListWidgetItem *item = m_unstagedList->currentItem() ? m_unstagedList->currentItem() : m_stagedList->currentItem();
+    if (item) path = item->data(Qt::UserRole).toByteArray();
+    bool ok;
+    const QString p = QInputDialog::getText(this, tr("Blame"), tr("File (path in the repository), as of %1:").arg(label),
+                                            QLineEdit::Normal, QString::fromUtf8(path), &ok);
+    if (!ok || p.isEmpty()) return;
+    path = p.toUtf8();
+
+    VcsBlame b;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const int done = vcsgui_blame(&m_session, &commit, path.constData(), &b);
+    QApplication::restoreOverrideCursor();
+    if (!done) {
+        QMessageBox::warning(this, tr("Blame"), QString::fromUtf8(vcsgui_last_message()));
+        vcs_blame_free(&b);
+        return;
+    }
+    QString text;
+    const VcsOid *prev = nullptr;
+    for (long k = 0; k < b.lines.n; k++) {
+        const VcsLine &ln = b.lines.items[k];
+        const VcsOid &oid = b.blame[k].commit;
+        QString info;
+        if (!prev || !vcs_oid_equal(prev, &oid)) {
+            char hex[VCS_OID_HEX];
+            vcs_oid_to_hex(&oid, hex);
+            const VcsLogEntry *e = vcsgui_log_find(&m_session, &oid);
+            QString author = e ? QString::fromUtf8(e->author).section(QLatin1Char('<'), 0, 0).trimmed() : QString();
+            QString date = e ? QDateTime::fromSecsSinceEpoch((qint64)e->mtime).toString(QStringLiteral("yyyy-MM-dd")) : QString();
+            info = QStringLiteral("%1 %2 %3").arg(QString::fromLatin1(hex).left(8), author.left(12).leftJustified(12), date);
+        }
+        prev = &oid;
+        QByteArray raw(ln.p, (int)ln.tlen);
+        QString line = QString::fromUtf8(raw);
+        if (line.contains(QChar::ReplacementCharacter)) line = QString::fromLatin1(raw);   // Amiga text
+        text += QStringLiteral("%1 %2| %3\n").arg(info.leftJustified(32), QString::number(k + 1).rightJustified(5), line);
+    }
+    const bool cut = b.truncated;
+    vcs_blame_free(&b);
+
+    auto *dlg = new QDialog(this);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->setWindowTitle(tr("Blame: %1 (%2)").arg(p, label) + (cut ? tr(" -- history cut off") : QString()));
+    auto *lay = new QVBoxLayout(dlg);
+    auto *view = new QPlainTextEdit(dlg);
+    view->setReadOnly(true);
+    view->setLineWrapMode(QPlainTextEdit::NoWrap);
+    view->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    view->setPlainText(text);
+    lay->addWidget(view);
+    dlg->resize(900, 600);
+    dlg->show();
 }
 
 void MainWindow::onPull()

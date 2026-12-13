@@ -11,8 +11,8 @@ require __DIR__ . '/config.php';
  * Repository-Inhalt: Commits entstehen nur auf dem Client (ADR 09/10).
  *
  * GET  ?view=repos|explore|settings|users|login
- * GET  ?r=<besitzer>/<repo>&v=code|blob|raw|zip|history|commit|branches|settings
- *      [&ref=<branch|commit>][&p=<pfad>][&c=<commit>][&page=n][&dl=1]
+ * GET  ?r=<besitzer>/<repo>&v=code|blob|raw|zip|blame|history|commit|branches|tags|settings
+ *      [&ref=<branch|tag|commit>][&p=<pfad>][&c=<commit>][&page=n][&dl=1]
  * POST do=... (immer mit CSRF-Token) */
 
 date_default_timezone_set(defined('AMIVCS_TIMEZONE') ? AMIVCS_TIMEZONE : 'Europe/Berlin');
@@ -41,10 +41,12 @@ require __DIR__ . '/includes/Users.php';
 require __DIR__ . '/includes/AppPasswords.php';
 require __DIR__ . '/includes/Auth.php';
 require __DIR__ . '/includes/Repos.php';
+require __DIR__ . '/includes/RefStore.php';   /* Repos::updateSettings prueft den Standard-Branch */
 require __DIR__ . '/includes/ObjectDecoder.php';
 require __DIR__ . '/includes/GraphLayout.php';
 require __DIR__ . '/includes/Diff.php';
 require __DIR__ . '/includes/RepoReader.php';
+require __DIR__ . '/includes/Blame.php';
 require __DIR__ . '/includes/web/helpers.php';
 require __DIR__ . '/includes/web/layout.php';
 require __DIR__ . '/includes/web/repos.php';
@@ -275,6 +277,10 @@ if (isset($_GET['r'])) {
         renderLayout($repo['name'], $repo['is_owner'] ? 'repos' : 'explore', renderBranches($repo, $rd));
         exit;
     }
+    if ($view === 'tags') {
+        renderLayout('Tags · ' . $repo['name'], $repo['is_owner'] ? 'repos' : 'explore', renderTags($repo, $rd));
+        exit;
+    }
     if ($view === 'settings') {
         if (!$repo['is_owner']) {
             notFound();
@@ -307,7 +313,7 @@ if (isset($_GET['r'])) {
     $ref       = (string)($_GET['ref'] ?? $def['short']);
     $commitOid = $rd->resolve($ref);
     if ($commitOid === null) {
-        notFound('Diesen Branch oder Commit gibt es nicht.');
+        notFound('Diesen Branch, Tag oder Commit gibt es nicht.');
     }
     $path = trim((string)($_GET['p'] ?? ''), '/');
     $node = $rd->lookup($commitOid, $path);
@@ -350,6 +356,13 @@ if (isset($_GET['r'])) {
     }
 
     $active = $repo['is_owner'] ? 'repos' : 'explore';
+    if ($view === 'blame') {
+        if ($node['type'] !== 'blob') {
+            notFound();
+        }
+        renderLayout('Blame ' . $node['name'] . ' · ' . $repo['name'], $active, renderBlame($repo, $rd, $ref, $commitOid, $path, $node));
+        exit;
+    }
     if ($node['type'] === 'blob') {
         renderLayout($node['name'] . ' · ' . $repo['name'], $active, renderBlob($repo, $rd, $ref, $commitOid, $path, $node));
     } else {

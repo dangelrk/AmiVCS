@@ -21,7 +21,7 @@ class RemoteJob : public QThread
 {
     Q_OBJECT
 public:
-    enum Kind { Clone, Push, Pull };
+    enum Kind { Clone, Push, Pull, PushTags };
 
     /* url may be empty (the repository's remote=, push/pull only).
      * login: typed in (empty fields = what the repository remembers).

@@ -21,6 +21,27 @@ void vcs_refs_free(VcsRefList *refs)
     refs->n = refs->cap = 0;
 }
 
+int vcs_ref_has_prefix(const char *name, const char *prefix)
+{
+    return strncmp(name, prefix, strlen(prefix)) == 0;
+}
+
+void vcs_refs_keep_prefix(VcsRefList *refs, const char *prefix)
+{
+    int i, k = 0;
+    for (i = 0; i < refs->n; i++)
+        if (vcs_ref_has_prefix(refs->items[i].name, prefix))
+            refs->items[k++] = refs->items[i];
+    refs->n = k;
+}
+
+int vcs_refs_load_branches(const char *amivcs_dir, VcsRefList *out)
+{
+    if (!vcs_refs_load(amivcs_dir, out)) return 0;
+    vcs_refs_keep_prefix(out, VCS_REF_PREFIX);
+    return 1;
+}
+
 static void refs_init(VcsRefList *refs)
 {
     refs->items = NULL;

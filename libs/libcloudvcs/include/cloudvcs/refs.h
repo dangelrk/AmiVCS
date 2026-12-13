@@ -25,6 +25,12 @@
 #define VCS_HEAD_FILE        "HEAD"
 #define VCS_PACKED_REFS_FILE "packed-refs"
 #define VCS_REF_PREFIX       "refs/heads/"
+/* Tags (since 0.13): lightweight, "refs/tags/<name>" -> commit, in the
+ * same packed-refs file as the branches. Every place that treats the ref
+ * list as "the branches" filters with vcs_refs_keep_prefix(); a 0.12 or
+ * older client would show a tag as a branch -- the server therefore only
+ * sends tags on request (action=refs&tags=1). */
+#define VCS_TAG_PREFIX       "refs/tags/"
 
 typedef struct {
     char   name[128]; /* full ref name, e.g. "refs/heads/main" */
@@ -53,6 +59,14 @@ VcsRef *vcs_refs_find(VcsRefList *refs, const char *name);
 void    vcs_refs_upsert(VcsRefList *refs, const char *name, const VcsOid *oid);
 void    vcs_refs_remove(VcsRefList *refs, const char *name);
 void    vcs_refs_free(VcsRefList *refs);
+
+/* 1 if name starts with prefix (VCS_REF_PREFIX, VCS_TAG_PREFIX). */
+int     vcs_ref_has_prefix(const char *name, const char *prefix);
+/* Drops every ref whose name does not start with prefix, in place. */
+void    vcs_refs_keep_prefix(VcsRefList *refs, const char *prefix);
+/* vcs_refs_load() + vcs_refs_keep_prefix(VCS_REF_PREFIX): the branches
+ * only. Same return values as vcs_refs_load(). */
+int     vcs_refs_load_branches(const char *amivcs_dir, VcsRefList *out);
 
 /* ------------------------------------------------------------------ */
 

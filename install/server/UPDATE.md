@@ -15,8 +15,9 @@ in der Reihenfolge ihrer Nummer, **vor** dem Kopieren der neuen Dateien.
 
 | Server bisher | einspielen |
 |---|---|
-| 0.1 bis @VERSION@ | nichts |
-| älter als 0.1 | `migrate_001.sql`, `migrate_002.sql` |
+| 0.13 bis @VERSION@ | nichts |
+| 0.1 bis 0.12 | `migrate_003.sql` |
+| älter als 0.1 | `migrate_001.sql`, `migrate_002.sql`, `migrate_003.sql` |
 
 Ob eine Migration schon eingespielt ist, zeigt die Abfrage oben in der
 jeweiligen Datei:
@@ -25,8 +26,10 @@ jeweiligen Datei:
 |---|---|
 | `migrate_001.sql` | `SHOW COLUMNS FROM users LIKE 'is_admin';` eine Zeile liefert |
 | `migrate_002.sql` | `SHOW CREATE TABLE refs;` `name` als `varbinary(191)` zeigt |
+| `migrate_003.sql` | `SELECT COUNT(*) FROM refs WHERE oid = '';` `0` liefert |
 
-Eine Migration lässt sich nicht zweimal einspielen.
+`migrate_001.sql` und `migrate_002.sql` lassen sich nicht zweimal
+einspielen; `migrate_003.sql` räumt nur auf und schadet auch doppelt nicht.
 
 ## Schritt für Schritt
 
@@ -40,6 +43,7 @@ Eine Migration lässt sich nicht zweimal einspielen.
    ```sh
    sudo mysql amivcs < server/sql/migrate_001.sql
    sudo mysql amivcs < server/sql/migrate_002.sql
+   sudo mysql amivcs < server/sql/migrate_003.sql
    ```
 3. **Dateien kopieren.** Das Archiv enthält keine `config.php`, die
    vorhandene bleibt erhalten. `server/.` mit Punkt, damit die
@@ -57,13 +61,24 @@ Eine Migration lässt sich nicht zweimal einspielen.
 
 ## Was sich mit @VERSION@ ändert
 
-Am Server nichts, was eine Migration braucht. Neu ist eine Regel in den
-**Programmen**: `commit` nimmt ohne weitere Einstellung keine neuen Namen
-mehr an, die ein Amiga mit klassischem FFS nicht speichern kann (mehr als
-30 Zeichen, `:` oder nur in Groß-/Kleinschreibung verschieden). Pro
-Repository lässt sich das mit `amivcs config longnames on` und einer
-committeten `.amivcsproject` aufheben. Der Server speichert solche
-Repositories wie bisher.
+- **Tags:** Der Server nimmt jetzt auch `refs/tags/<name>` an
+  (`amivcs push --tags`). Tags lassen sich anlegen und löschen, aber nicht
+  verschieben. Die Weboberfläche hat einen Reiter „Tags“, und in der
+  Auswahl von Branch/Commit stehen die Tags mit. Ältere Programme (bis
+  0.12) bekommen Tags nie zu sehen: Der Server liefert sie nur, wenn
+  ausdrücklich danach gefragt wird.
+- **Blame:** Eine Textdatei in der Weboberfläche hat den Knopf „Blame“
+  (wer welche Zeile zuletzt geändert hat). Gelesen werden höchstens 500
+  Commits; `AMIVCS_BLAME_MAX_COMMITS` in `config.php` ändert das.
+- **Gelöschte Refs** entfernt der Server jetzt wirklich. Bisher blieb eine
+  leere Zeile stehen, an der ein neuer Branch mit demselben Namen
+  scheiterte. `migrate_003.sql` räumt die alten Reste auf.
+- Behoben: Das Ändern des Standard-Branches in den Repository-Einstellungen
+  brach mit einem PHP-Fehler ab.
+
+Die Schnittstellen-Version in `status` bleibt `0.1`. Ein Programm ab 0.13
+erkennt einen alten Server daran, dass er Tags mit „Invalid ref name“
+ablehnt, und sagt das so.
 
 ## Zurück zur alten Fassung
 

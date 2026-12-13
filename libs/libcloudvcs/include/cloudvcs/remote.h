@@ -69,6 +69,20 @@ extern void (*vcs_progress_hook)(const char *label, long done, long total, int f
 
 /* 1 if the last failed clone/push/pull ended with the server answering
  * 401 -- the password (or user) is wrong or missing; ask and retry. */
+/* Tags (since 0.13; tag.h). All take the resolved repository name like
+ * vcs_remote_push().
+ * fetch: fetches the server's tags that are missing here (objects and
+ *   ref); a tag that differs keeps the local one, with a warning. clone
+ *   and pull call it themselves.
+ * push_tags: uploads every local tag the server lacks; a tag that points
+ *   elsewhere there is reported and left alone (tags never move on the
+ *   server).
+ * delete_tag: deletes tag (UTF-8, no prefix) on the server only.
+ * Each returns 1 on success. */
+int vcs_remote_fetch_tags(VcsRepo *repo, const AcConfig *cfg, const char *repo_name);
+int vcs_remote_push_tags(VcsRepo *repo, const AcConfig *cfg, const char *repo_name);
+int vcs_remote_delete_tag(const AcConfig *cfg, const char *repo_name, const char *tag);
+
 int vcs_remote_auth_failed(void);
 
 #endif /* CLOUDVCS_REMOTE_H */

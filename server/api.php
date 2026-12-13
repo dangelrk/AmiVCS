@@ -43,7 +43,7 @@ switch ($action) {
         break;
 
     case 'refs':
-        RefStore::list($repo);
+        RefStore::list($repo, ($_GET['tags'] ?? '') === '1');
         break;
 
     case 'update-ref':

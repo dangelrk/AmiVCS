@@ -30,6 +30,7 @@
  */
 
 #include "repo.h"
+#include "blame.h"
 #include "index.h"
 #include "merge.h"
 #include "repodiff.h"
@@ -44,7 +45,8 @@ typedef struct {
     char    author[64];    /* commit identity for vcsgui_commit(); see vcsgui_set_author() */
 
     VcsHead     head;       /* current HEAD (attached branch or detached oid) */
-    VcsRefList  branches;   /* every local branch */
+    VcsRefList  branches;   /* every local branch (refs/heads/) */
+    VcsRefList  tags;       /* every local tag, sorted (refs/tags/, since 0.13) */
 
     VcsChangeList  staged, unstaged;   /* vcs_repo_status_raw()'s split */
     VcsMergeState  merge;              /* the merge in progress (merge.active), see mergestate.h */
@@ -111,6 +113,16 @@ int vcsgui_stage_paths(VcsGuiSession *s, const char *const *paths, int n, int st
 int vcsgui_commit(VcsGuiSession *s, const char *message, int stage_all, VcsOid *out_oid);
 
 int vcsgui_branch_create(VcsGuiSession *s, const char *name);
+/* Tags (since 0.13, tag.h): name (UTF-8) on commit; delete is local
+ * only. Both refresh the session. */
+int vcsgui_tag_create(VcsGuiSession *s, const char *name, const VcsOid *commit);
+int vcsgui_tag_delete(VcsGuiSession *s, const char *name);
+/* Blame of path (repository path, UTF-8) in commit (blame.h); free *out
+ * with vcs_blame_free(). The commits named are in log_all (author, date)
+ * unless the commit is not reachable from a ref. */
+int vcsgui_blame(VcsGuiSession *s, const VcsOid *commit, const char *path, VcsBlame *out);
+/* the log_all entry of oid, NULL if not there */
+const VcsLogEntry *vcsgui_log_find(const VcsGuiSession *s, const VcsOid *oid);
 int vcsgui_switch(VcsGuiSession *s, const char *branch);
 int vcsgui_checkout(VcsGuiSession *s);
 int vcsgui_merge(VcsGuiSession *s, const char *branch);
@@ -160,6 +172,8 @@ int vcsgui_clone(VcsGuiSession *s, const AcConfig *opts, const char *url,
 int vcsgui_push(VcsGuiSession *s, const AcConfig *opts, const char *url, const VcsGuiLogin *login);
 int vcsgui_pull(VcsGuiSession *s, const AcConfig *opts, const char *url, const VcsGuiLogin *login,
                 const char *branch);
+/* push, then every tag the server lacks (vcs_remote_push_tags) */
+int vcsgui_push_tags(VcsGuiSession *s, const AcConfig *opts, const char *url, const VcsGuiLogin *login);
 int vcsgui_auth_failed(void);
 
 /* What the repository remembers about its remote: URL, user, whether a

@@ -110,6 +110,22 @@ t "commit auf dev"             at "$A" "$VCS" commit -a -m "auf dev"
 t "push dev"                   at "$A" "$VCS" push $LOGIN
 t "refs zeigt dev"             json "action=refs&repo=$REPO" "'refs/heads/dev' in json.dumps(j)"
 
+echo "== Tags (seit 0.13)"
+t "tag v1 in a"                at "$A" "$VCS" tag v1
+t "push --tags"                at "$A" "$VCS" push --tags $LOGIN
+t "refs ohne tags=1 ohne Tag"  json "action=refs&repo=$REPO" "'refs/tags/' not in json.dumps(j)"
+t "refs mit tags=1 zeigt v1"   json "action=refs&repo=$REPO&tags=1" "'refs/tags/v1' in json.dumps(j) and 'refs/heads/' not in json.dumps(j)"
+t "pull holt den Tag nach b"   at "$B" "$VCS" pull $LOGIN
+t "b kennt v1"                 sh -c "grep -q 'refs/tags/v1' '$B/.amivcs/packed-refs'"
+t "tag -f v1 in a"             at "$A" "$VCS" tag -f v1 HEAD~1
+t "push --tags verschiebt nicht" at "$A" "$VCS" push --tags $LOGIN
+t "Server-Tag unveraendert"    sh -c "test \"\$(grep refs/tags/v1 '$B/.amivcs/packed-refs' | cut -c1-32)\" != \"\$(grep refs/tags/v1 '$A/.amivcs/packed-refs' | cut -c1-32)\""
+t "push --delete-tag v1"       at "$A" "$VCS" push --delete-tag v1 $LOGIN
+t "v1 auf dem Server weg"      json "action=refs&repo=$REPO&tags=1" "'refs/tags/v1' not in json.dumps(j)"
+t "push --tags legt v1 neu an" at "$A" "$VCS" push --tags $LOGIN
+t "keine leeren Ref-Zeilen"    json "action=refs&repo=$REPO&tags=1" "all(r['oid'] for r in j['refs'])"
+tnot "Tag verschieben per API" json "action=update-ref&repo=$REPO&name=refs/tags/v1&old=$(cut -c1-32 "$A/.amivcs/packed-refs" | head -1)&new=00000000000000000000000000000000" "j.get('ok')"
+
 echo "== Passwort vergessen, ohne Namen kein Commit"
 t "config --unset pass"        at "$B" "$VCS" config --unset pass
 tnot "pull ohne Passwort"      at "$B" "$VCS" pull

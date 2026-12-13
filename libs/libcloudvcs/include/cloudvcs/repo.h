@@ -154,6 +154,7 @@ int vcs_repo_commit(VcsRepo *repo, const char *author, const char *message, int 
 /* One commit's history-view data: full parent list (not just first-
  * parent), so a real DAG/graph can be built from it (libcloudvcsgui's
  * graph layout). decoration is a ", "-joined list of branch short names
+ * and, since 0.13, "tag: <name>" for every tag (tag.h vcs_decorate())
  * whose ref currently points exactly at oid, "" if none. */
 typedef struct {
     VcsOid oid;
@@ -176,6 +177,8 @@ void vcs_loglist_free(VcsLogList *list);
  * stays first-parent/console-narrow on purpose, a merged-in branch's own
  * commits aren't repeated here. Returns 1 on success. */
 int vcs_repo_log_raw(VcsRepo *repo, VcsLogList *out);
+/* The same from commit start instead of HEAD (start NULL = HEAD): log <rev>. */
+int vcs_repo_log_raw_from(VcsRepo *repo, const VcsOid *start, VcsLogList *out);
 
 /* Every commit reachable from ANY branch tip (refs.h's packed-refs), each
  * exactly once (OID-set-deduplicated, same idea as merge.c's ancestor
@@ -190,6 +193,9 @@ int vcs_repo_log_all_raw(VcsRepo *repo, VcsLogList *out);
  * history of every branch (vcs_repo_log_all_raw()). limit > 0 stops after
  * that many commits (log -n). Returns 1 on success. */
 int vcs_repo_log(VcsRepo *repo, int all, long limit);
+/* The same, first-parent chain from start (NULL = HEAD) when all == 0.
+ * Every entry is decorated with its branches and tags. */
+int vcs_repo_log_from(VcsRepo *repo, const VcsOid *start, int all, long limit);
 
 /* name == NULL: lists all branches to stdout, marking the current one.
  * name set: creates a new branch pointing at HEAD's current commit.
@@ -208,6 +214,13 @@ int vcs_repo_switch(VcsRepo *repo, const char *branch);
  * 12); commit first, or remove the offending files by hand, before
  * retrying. */
 int vcs_repo_checkout(VcsRepo *repo);
+
+/* checkout <rev>: materializes commit into the working tree and detaches
+ * HEAD there (a tag or an old commit to look at or build). Commit, push
+ * and pull refuse on a detached HEAD; "switch <branch>" goes back, "branch
+ * <name>" + "switch <name>" keeps working from here. Refuses (0) if the
+ * working tree is dirty or a merge is in progress. */
+int vcs_repo_checkout_commit(VcsRepo *repo, const VcsOid *commit);
 
 /* 1 if the project allows long names (VCS_PROJECT_FILE longnames=1). */
 int vcs_repo_long_names(const VcsRepo *repo);

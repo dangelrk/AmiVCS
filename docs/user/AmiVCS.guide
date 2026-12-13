@@ -38,6 +38,8 @@ zuerst mit Kopien der Daten ausprobieren; Benutzung auf eigene Gefahr.
     @{" amivcs - Aufruf, Optionen  " link CLI}
     @{" amivcs - lokale Befehle    " link Lokal}
     @{" amivcs - Server-Befehle    " link Remote}
+    @{" amivcs - Tags              " link Tags}
+    @{" amivcs - blame             " link Blame}
     @{" amivcs-gui (MUI, Amiga)    " link GUI}
     @{" amivcs-gui (Qt, PC)        " link GUIQt}
 
@@ -427,6 +429,10 @@ Befehle im Überblick:
   init, status, add, unstage, commit, log, branch, switch, checkout,
   merge, resolve, diff, show, gc, cat-file, version
       -> @{" lokale Befehle " link Lokal}
+  tag
+      -> @{" Tags " link Tags}
+  blame
+      -> @{" blame " link Blame}
   clone, push, pull, remote, config
       -> @{" Server-Befehle " link Remote}
 
@@ -491,11 +497,13 @@ commit -m <text> [-a]
     Konflikten ab, bekommt er beide Eltern; -m darf dann fehlen
     ("Merge branch '<name>'").
 
-log
-    Historie des aktuellen Branches (Commit-ID, Autor, Datum in UTC,
-    Nachricht). Bei Merge-Commits folgt log nur dem ersten Elternteil;
-    die vollständige verzweigte Historie zeigen amivcs-gui und die
-    Web-Oberfläche.
+log [<rev>]
+    Historie des aktuellen Branches, mit <rev> ab diesem Commit
+    (Commit-ID, Autor, Datum in UTC, Nachricht). Branches und Tags,
+    die auf einen Commit zeigen, stehen hinter seiner ID, etwa
+    "commit 3f2a... (main, tag: v1.0)". Bei Merge-Commits folgt log
+    nur dem ersten Elternteil; die vollständige verzweigte Historie
+    zeigen amivcs-gui und die Web-Oberfläche.
 
 branch
     Listet alle Branches, der aktuelle ist mit "*" markiert.
@@ -519,6 +527,17 @@ checkout
     Stellt das Arbeitsverzeichnis auf den Stand des aktuellen Commits
     ein. Wird ebenfalls verweigert, wenn es ungesicherte Änderungen
     gibt - AmiVCS überschreibt nie stillschweigend Ihre Arbeit.
+
+checkout <rev>
+    Holt einen Tag oder einen alten Commit zum Ansehen ins
+    Arbeitsverzeichnis. HEAD ist dann losgelöst ("detached"): commit
+    wird abgelehnt, "switch <branch>" kehrt zurück. Siehe
+    @{" Tags " link Tags}.
+
+tag [-f] [<name> [<rev>]]
+tag -d <name>
+    Listet die Tags, gibt einem Commit einen Namen, versetzt (-f)
+    oder löscht (-d) einen Tag: @{" Tags " link Tags}.
 
 merge <branch>
     Führt <branch> in den aktuellen Branch zusammen: "Already up to
@@ -556,9 +575,15 @@ show [<rev>]
     Zeigt einen Commit (ohne Angabe HEAD): Kopf, Nachricht und die
     Änderungen gegenüber dem ersten Elternteil.
 
-    <rev> ist "HEAD", ein Branch-Name, eine Commit-ID oder deren
-    eindeutiger Anfang (ab 4 Zeichen), jeweils auch mit "^" (der
-    Elternteil davor) oder "~N" (N Elternteile zurück), etwa HEAD~2.
+    <rev> ist "HEAD", ein Branch-Name, ein Tag-Name, eine Commit-ID
+    oder deren eindeutiger Anfang (ab 4 Zeichen), jeweils auch mit "^"
+    (der Elternteil davor) oder "~N" (N Elternteile zurück), etwa
+    HEAD~2 oder v1.0^. Heißen ein Branch und ein Tag gleich, gilt der
+    Branch.
+
+blame [--wide] [<rev>] [--] <pfad>
+    Zeigt für jede Zeile der Datei den Commit, der sie zuletzt
+    geändert hat: @{" blame " link Blame}.
 
 gc
     Packt alle losen Objekte in eine Pack-Datei (spart
@@ -599,24 +624,30 @@ clone <url> [verzeichnis]
     Holt das Server-Repository in ein neues Verzeichnis (ohne Angabe:
     der Name aus der URL, wie bei git) und legt dort alle Branches
     des Servers an. Ausgecheckt wird "main", falls vorhanden, sonst
-    der erste Branch. URL und Benutzer werden in .amivcs/config
-    gemerkt. Dieser Befehl darf überall aufgerufen werden. Bricht ein
-    clone ab (Leitung weg, Ctrl-C), setzt derselbe Aufruf ihn fort:
+    der erste Branch. Die Tags des Servers kommen mit. URL und
+    Benutzer werden in .amivcs/config gemerkt. Dieser Befehl darf
+    überall aufgerufen werden. Bricht ein clone ab (Leitung weg,
+    Ctrl-C), setzt derselbe Aufruf ihn fort:
     bereits geholte Objekte bleiben, nur der Rest wird geladen.
 
-push [<url>]
+push [<url>] [--tags]
     Lädt den aktuellen Branch hoch: alle Objekte, die der Server noch
     nicht hat, dann den Branch-Zeiger. Mit <url> wird diese Adresse
     benutzt und als Remote gemerkt, ohne <url> gilt die gemerkte.
     Existiert das Repository auf dem Server noch nicht, wird es
     angelegt - auch wenn die URL vorher mit "amivcs remote" oder
-    AmiVCSConfig gesetzt wurde.
+    AmiVCSConfig gesetzt wurde. Mit --tags folgt danach jeder lokale
+    Tag, den der Server noch nicht hat (@{" Tags " link Tags}).
+
+push --delete-tag <name>
+    Löscht den Tag <name> auf dem Server; der lokale bleibt.
 
 pull [<url>] [<branch>]
     Holt <branch> (ohne Angabe: gleichnamig zum aktuellen Branch) vom
     Server und führt ihn genauso zusammen wie "merge": Fast-forward,
     3-Wege-Merge oder Halt bei Konflikten
-    (@{" Konflikte " link Konflikte}).
+    (@{" Konflikte " link Konflikte}). Neue Tags des Servers
+    kommen dabei mit.
 
 remote [<url>]
     Zeigt bzw. setzt die Remote-URL dieses Repositorys.
@@ -661,7 +692,115 @@ Beispiel mit zwei Rechnern:
 
   Amiga:   amivcs pull
 
-@{" Zurück " link Lokal}  @{" Index " link Main}  @{" Weiter " link GUI}
+@{" Zurück " link Lokal}  @{" Index " link Main}  @{" Weiter " link Tags}
+@endnode
+
+@node Tags "amivcs - Tags"
+
+amivcs - Tags
+-------------
+
+Ein Tag ist ein fester Name für einen Commit, etwa "v1.0" für den
+Stand einer Veröffentlichung. Anders als ein Branch wandert er bei
+neuen Commits nicht mit. Tags in AmiVCS sind einfach gehalten (wie
+"lightweight" Tags bei git): nur ein Name für einen Commit, ohne
+eigene Nachricht.
+
+tag
+    Listet alle Tags: Name, kurze Commit-ID und die erste Zeile der
+    Commit-Nachricht.
+
+tag <name> [<rev>]
+    Gibt dem Commit <rev> (ohne Angabe HEAD) den Namen <name>. Für
+    Tag-Namen gelten dieselben Regeln wie für Branch-Namen
+    (@{" lokale Befehle " link Lokal}). Gibt es den Tag schon, wird
+    abgelehnt.
+
+tag -f <name> [<rev>]
+    Versetzt einen vorhandenen Tag auf <rev> (ohne Angabe HEAD).
+
+tag -d <name>
+    Löscht den Tag nur hier. Der Server behält seine Kopie; dort
+    löscht ihn "push --delete-tag <name>".
+
+Überall, wo ein <rev> erwartet wird (show, diff, log, blame,
+checkout), darf auch ein Tag-Name stehen. Heißen ein Branch und ein
+Tag gleich, gilt der Branch.
+
+Einen alten Stand ansehen:
+
+checkout <rev>
+    Holt einen Tag oder einen alten Commit ins Arbeitsverzeichnis.
+    HEAD zeigt dann direkt auf den Commit statt auf einen Branch
+    ("detached"). In diesem Zustand lehnen commit, merge, pull und
+    push ab; "amivcs switch <branch>" kehrt zu einem Branch zurück.
+    Verweigert wird checkout <rev> bei ungesicherten Änderungen und
+    während eines Merges. "checkout" ohne Angabe arbeitet wie bisher
+    (stellt die versionierten Dateien von HEAD wieder her).
+
+Tags und der Server (@{" Server-Befehle " link Remote}):
+
+  - "push --tags" lädt den aktuellen Branch hoch und danach jeden
+    lokalen Tag, den der Server noch nicht hat.
+  - Auf dem Server wandert ein Tag nie. Zeigt er dort auf einen
+    anderen Commit, meldet push das und lässt ihn stehen. Zum
+    Versetzen erst "push --delete-tag <name>", dann "push --tags".
+  - "push --delete-tag <name>" löscht den Tag nur auf dem Server.
+  - clone und pull holen die Tags des Servers von selbst. Zeigt ein
+    Tag hier schon auf einen anderen Commit, bleibt der eigene; es
+    gibt eine Warnung.
+  - Tags brauchen den AmiVCS-Server 0.13 oder neuer. Ein älterer
+    Server meldet "tags need an AmiVCS server 0.13 or newer"; alles
+    andere funktioniert mit ihm weiter wie bisher. Ältere Clients
+    (bis 0.12) sehen keine Tags.
+
+Beispiel:
+
+  amivcs tag v1.0
+  amivcs push --tags
+  amivcs log v1.0
+  amivcs checkout v1.0         ; alten Stand ansehen
+  amivcs switch main           ; zurück zum Branch
+
+@{" Zurück " link Remote}  @{" Index " link Main}  @{" Weiter " link Blame}
+@endnode
+
+@node Blame "amivcs - blame"
+
+amivcs - blame
+--------------
+
+  amivcs blame [--wide] [<rev>] [--] <pfad>
+
+Zeigt für jede Zeile einer Datei, welcher Commit sie zuletzt geändert
+hat - so wie die Datei in <rev> aussieht (ohne Angabe HEAD; auch ein
+Branch oder Tag). Nach "--" ist das nächste Argument immer der Pfad.
+
+Jede Zeile enthält Commit-ID (8 Zeichen), Autor (8 Zeichen), Datum
+(JJJJ-MM-TT), Zeilennummer und den Text:
+
+  3f2a91c0 Ronny Kr 2026-11-19    12| int main(void)
+
+Der Text wird gekürzt, damit die Zeile in 77 Spalten passt (ein
+Shell-Fenster auf dem Amiga); --wide zeigt ihn ganz.
+
+Grenzen:
+
+  - Keine Erkennung von Umbenennungen: Die Zeilen einer umbenannten
+    Datei gehören dem Commit, der sie umbenannt hat.
+  - Binärdateien und Dateien über 512 KB werden abgelehnt.
+  - Bei sehr verschiedenen Fassungen (mehr als 1500 Änderungen in
+    einem Bereich) gilt ein Bereich als Ganzes ersetzt; einzelne
+    Zeilen können dann einem neueren Commit zugeschrieben werden.
+  - Merges: Eine Zeile, die unverändert aus einem Elternteil stammt,
+    geht an den ersten Elternteil, der sie hat.
+  - Die Reihenfolge hängt nie vom Datum der Commits ab (die Uhr
+    eines Amiga geht oft falsch), nur von der Historie.
+
+Auch amivcs-gui (Repository > Blame File...) und die
+@{" Web-Oberfläche " link WebUI} zeigen Blame.
+
+@{" Zurück " link Tags}  @{" Index " link Main}  @{" Weiter " link GUI}
 @endnode
 
 @node GUI "amivcs-gui (MUI, Amiga)"
@@ -713,8 +852,9 @@ Das Fenster ist wie "git gui" aufgebaut:
     was fehlt, und setzt den Cursor ins Nachrichtenfeld.
   - Reiter "History": vollständige Historie aller Branches mit
     Spalten Graph, OID, Author, Date, Message. Der Graph ist als
-    Zeichen ("| * ", "|/ ") dargestellt; Branch-Namen stehen in
-    eckigen Klammern vor der Nachricht. Darunter die Knöpfe
+    Zeichen ("| * ", "|/ ") dargestellt; Branch- und Tag-Namen
+    (als "tag: v1.0") stehen in eckigen Klammern vor der Nachricht.
+    Darunter die Knöpfe
     "New Branch...", "Switch...", "Merge...", "Clone...". Unter der
     Historie stehen die Änderungen des angeklickten Commits.
   - Während eines Merges mit Konflikten: oben ein Hinweis mit dem
@@ -729,11 +869,21 @@ Menüs:
   Project      About... (Amiga-?), Quit (Amiga-Q)
   Repository   Init Repository Here, Refresh (R), Settings... (,),
                New Branch... (B), Switch Branch... (S),
-               Merge Branch... (M), Abort Merge
-  Remote       Clone..., Push (P), Pull (L)
+               Merge Branch... (M), Abort Merge,
+               New Tag on Selected Commit... (T), Delete Tag...,
+               Blame File...
+  Remote       Clone..., Push (P), Push with Tags, Pull (L)
 
 Switch und Merge zeigen zuerst die vorhandenen Branches an; danach
 wird der Name eingetippt.
+
+New Tag on Selected Commit... gibt dem in der History angeklickten
+Commit (sonst HEAD) einen Tag. Delete Tag... zeigt die Tags und
+löscht den eingetippten nur hier. Blame File... fragt nach der Datei
+(vorbelegt mit der angeklickten) und zeigt unter der History für
+jede Zeile, welcher Commit sie zuletzt geändert hat, so wie die Datei
+im angeklickten Commit (sonst HEAD) aussieht. Push with Tags lädt
+den Branch und alle neuen Tags hoch (@{" Tags " link Tags}).
 
 Clone fragt die Remote-URL (https://server/name) und das lokale
 Verzeichnis. Push ohne gemerkte Remote-URL fragt sie und legt das
@@ -752,7 +902,7 @@ das geöffnete Repository; danach "Refresh".
 
 Alle Fenster merken sich ihre Position.
 
-@{" Zurück " link Remote}  @{" Index " link Main}  @{" Weiter " link GUIQt}
+@{" Zurück " link Blame}  @{" Index " link Main}  @{" Weiter " link GUIQt}
 @endnode
 
 @node GUIQt "amivcs-gui (Qt, PC)"
@@ -776,6 +926,8 @@ Unterschiede zur MUI-Fassung:
   - Clone fragt die Remote-URL und wählt das übergeordnete
     Verzeichnis per Dateidialog (der Klon heißt wie in der URL).
   - Der Commit-Graph wird grafisch gezeichnet.
+  - Blame File... zeigt das Ergebnis in einem eigenen Fenster;
+    Delete Tag... bietet die Tags in einer Auswahlliste an.
   - Menüs: Repository, Remote, Help; Refresh zusätzlich in der
     Werkzeugleiste.
   - Diffs sind farbig hinterlegt; während eines Merges trägt das
@@ -958,11 +1110,14 @@ extra.
   Branch   Name und Commit-OID. Alle Branches stehen gemeinsam in
            EINER Datei (.amivcs/packed-refs), nicht eine Datei je
            Branch - das spart Verzeichniseinträge auf FFS.
+  Tag      Name und Commit-OID, ebenfalls in packed-refs. Anders als
+           ein Branch wandert ein Tag nicht mit neuen Commits.
 
 Aufbau von .amivcs:
 
-  HEAD                     aktueller Branch
-  packed-refs              alle Branches
+  HEAD                     aktueller Branch (bzw. Commit, wenn
+                           losgelöst)
+  packed-refs              alle Branches und Tags
   index                    Vormerkungen (die OID eines Trees)
   config                   Remote-URL, Benutzer, ggf. Passwort
   objects/<2>/<30>         lose Objekte (nach OID verteilt)
@@ -979,7 +1134,7 @@ Bewusste Grenzen der Version 1:
   - Kein Aufstieg in übergeordnete Verzeichnisse: immer im
     Wurzelverzeichnis arbeiten.
   - Kein Rebase, Cherry-Pick, Stash, Reflog, keine signierten
-    Commits, keine Tags.
+    Commits. Tags sind einfache Namen ohne eigene Nachricht.
   - Auf dem Server nur eigene Repositories, keine Team-Repositories.
   - Die Größe einer einzelnen Datei begrenzt der Server
     (AMIVCS_MAX_UPLOAD, Standard 100 MB).
@@ -1095,6 +1250,12 @@ Dialog "Klonen" eines Repositorys zeigt die fertige Zeile
   - Historie aller oder eines Branches mit Commit-Graph.
   - Commit: Nachricht, geänderte Dateien, zeilenweise Änderungen.
   - Branches mit letztem Commit.
+  - Tags: Liste mit ZIP-Download je Tag; Tags stehen auch in der
+    Auswahl der Branches und Commits.
+  - Blame: Knopf "Blame" in der Ansicht einer Textdatei. Gelesen
+    werden höchstens 500 Commits (einstellbar mit
+    AMIVCS_BLAME_MAX_COMMITS in config.php); was dann noch offen
+    ist, steht beim ältesten gelesenen Commit.
   - Einstellungen (nur Eigentümer): Beschreibung, öffentlich oder
     privat, Standard-Branch, Löschen.
   - Persönliche Einstellungen: Profil, Passwort, App-Passwörter.
@@ -1189,6 +1350,19 @@ Fehlersuche
 first"
     Kein Fehler: Jemand hat vor Ihnen gepusht. "amivcs pull",
     ggf. @{" Konflikte " link Konflikte} lösen, dann erneut push.
+
+"HEAD is detached -- switch to a branch first"
+    Nach "checkout <rev>" ist kein Branch aktiv. Mit "amivcs switch
+    <branch>" zurückkehren, dann committen.
+
+"the server refuses tag ... -- tags need an AmiVCS server 0.13 or
+newer"
+    Der Server ist älter als 0.13. Branches funktionieren weiter;
+    für Tags den Server aktualisieren.
+
+"tag '...' points elsewhere on the server -- not changed"
+    Auf dem Server wandert ein Tag nie. Zum Versetzen erst
+    "amivcs push --delete-tag <name>", dann "amivcs push --tags".
 
 "network error" oder Meldungen zu bsdsocket.library/AmiSSL
     TCP/IP-Stack gestartet und online? AmiSSL 6 installiert? Nur
@@ -1331,6 +1505,23 @@ Schwesterprojekte:
 
 Versionsgeschichte
 ------------------
+
+Programmversion 0.13
+  - Tags: "amivcs tag" listet Tags, benennt einen Commit (etwa v1.0),
+    versetzt (-f) und löscht (-d) Tags. Ein Tag-Name gilt überall als
+    <rev>. push --tags lädt Tags hoch, push --delete-tag löscht einen
+    auf dem Server; clone und pull holen sie. Braucht den Server ab
+    0.13.
+  - checkout <rev> holt einen Tag oder alten Commit zum Ansehen (HEAD
+    losgelöst, switch kehrt zurück).
+  - log [<rev>] zeigt die Historie ab <rev>; Commits tragen ihre
+    Branches und Tags, etwa "(main, tag: v1.0)".
+  - Neu: amivcs blame zeigt, welcher Commit jede Zeile zuletzt
+    geändert hat.
+  - amivcs-gui: New Tag on Selected Commit..., Delete Tag..., Blame
+    File... und Push with Tags; die History zeigt Tags.
+  - Web-Oberfläche: Reiter Tags, Tags in der Branch-Auswahl und ein
+    Knopf "Blame" bei Textdateien.
 
 Programmversion 0.12 (13.12.2026)
   - Gebaut mit AmiSSL 6.2 (OpenSSL 4). Für clone/push/pull wird

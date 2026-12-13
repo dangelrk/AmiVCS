@@ -57,6 +57,10 @@ private slots:
     void onTakeTheirs();
     void onMarkResolved();
     void onHistorySelected();
+    void onNewTag();
+    void onDeleteTag();
+    void onBlame();
+    void onPushTags();
 
 private:
     void openOrOfferInit(const QString &dir);
@@ -65,6 +69,7 @@ private:
     void showPreview(QListWidgetItem *item);
     void showConflictPreview(QListWidgetItem *item);
     void resolveSelected(int how);   // 0 ours, 1 theirs, 2 marked by hand
+    bool selectedOrHeadCommit(VcsOid *out, QString *label);
     QString pickBranch(const QString &title, const QString &label);
     void startRemoteJob(RemoteJob::Kind kind, const QString &url, const QString &extra, int attempt);
 
@@ -107,6 +112,10 @@ private:
     QAction *m_actAbortMerge;
     QAction *m_actRefresh;
     QAction *m_actSettings;
+    QAction *m_actNewTag;
+    QAction *m_actDeleteTag;
+    QAction *m_actBlame;
+    QAction *m_actPushTags;
     QString m_lastUser;   // the user typed in last, offered again
 
     RemoteJob *m_job;

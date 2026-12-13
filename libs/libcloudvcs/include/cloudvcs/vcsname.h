@@ -98,13 +98,16 @@ void  vcs_utf8_copy(char *dst, size_t dstsz, const char *src);
 int   vcs_utf8_valid(const char *s);
 
 /* Branch names (UTF-8, without "refs/heads/"): 1 if the server accepts
- * it, the same rule as server/includes/RefStore.php validRefName():
+ * it, the same rule as server/includes/RefStore.php validBranchRef():
  * 1..100 bytes of valid UTF-8, no control characters, no space and none
  * of ~ ^ : ? * [ \ (git's rule), no "..", "//" or "@{", not starting
  * with '/', '-' or '.', not ending with '/', '.' or ".lock". Umlauts and
  * other letters are fine. */
 #define VCS_BRANCH_MAX 100
 int   vcs_branch_name_ok(const char *name);
+/* Tag names (without "refs/tags/"): the same rule (RefStore.php
+ * validTagRef()). */
+#define vcs_tag_name_ok(name) vcs_branch_name_ok(name)
 
 /* --- name length ---
  * Classic FFS/OFS keep 30 characters per name and truncate a longer one

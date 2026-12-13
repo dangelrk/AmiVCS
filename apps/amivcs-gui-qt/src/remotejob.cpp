@@ -46,6 +46,9 @@ void RemoteJob::run()
     case Push:
         m_ok = vcsgui_push(m_session, &m_cfg, urlPtr, &m_login) != 0;
         break;
+    case PushTags:
+        m_ok = vcsgui_push_tags(m_session, &m_cfg, urlPtr, &m_login) != 0;
+        break;
     case Pull: {
         QByteArray branchUtf8 = m_extra.toUtf8();
         const char *branchPtr = branchUtf8.isEmpty() ? nullptr : branchUtf8.constData();

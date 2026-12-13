@@ -14,6 +14,7 @@
 #include "ui_hooks.h"
 #include "vcsconfig.h"
 #include "remote.h"
+#include "tag.h"
 #include <stdio.h>
 
 #include <stdlib.h>
@@ -63,7 +64,9 @@ static int refresh(VcsGuiSession *s)
     vcs_head_load(s->repo.amivcs_dir, &s->head);
 
     vcs_refs_free(&s->branches);
-    if (!vcs_refs_load(s->repo.amivcs_dir, &s->branches)) return 0;
+    if (!vcs_refs_load_branches(s->repo.amivcs_dir, &s->branches)) return 0;
+    vcs_refs_free(&s->tags);
+    if (!vcs_repo_tags(&s->repo, &s->tags)) return 0;
 
     return 1;
 }
@@ -92,6 +95,7 @@ void vcsgui_close(VcsGuiSession *s)
     vcs_loglist_free(&s->log_all);
     vcsgui_graph_layout_free(&s->graph);
     vcs_refs_free(&s->branches);
+    vcs_refs_free(&s->tags);
     memset(s, 0, sizeof(*s));
 }
 
@@ -190,6 +194,39 @@ int vcsgui_branch_create(VcsGuiSession *s, const char *name)
 {
     LOCKED(vcs_repo_branch(&s->repo, name));
     return vcsgui_refresh(s);
+}
+
+int vcsgui_tag_create(VcsGuiSession *s, const char *name, const VcsOid *commit)
+{
+    char hex[VCS_OID_HEX];
+    vcs_oid_to_hex(commit, hex);
+    LOCKED(vcs_repo_tag_create(&s->repo, name, hex, 0));
+    return vcsgui_refresh(s);
+}
+
+int vcsgui_tag_delete(VcsGuiSession *s, const char *name)
+{
+    LOCKED(vcs_repo_tag_delete(&s->repo, name));
+    return vcsgui_refresh(s);
+}
+
+int vcsgui_blame(VcsGuiSession *s, const VcsOid *commit, const char *path, VcsBlame *out)
+{
+    int ok;
+    if (!s->is_open) { memset(out, 0, sizeof(*out)); return 0; }
+    g_active_session = s;
+    s->cancel_requested = 0;
+    ok = vcs_blame(&s->repo, commit, path, 0, out);
+    g_active_session = NULL;
+    return ok;
+}
+
+const VcsLogEntry *vcsgui_log_find(const VcsGuiSession *s, const VcsOid *oid)
+{
+    int i;
+    for (i = 0; i < s->log_all.n; i++)
+        if (vcs_oid_equal(&s->log_all.items[i].oid, oid)) return &s->log_all.items[i];
+    return NULL;
 }
 
 int vcsgui_switch(VcsGuiSession *s, const char *branch)
@@ -384,6 +421,7 @@ int vcsgui_clone(VcsGuiSession *s, const AcConfig *opts, const char *url,
 /* push and pull share resolving, logging in and remembering */
 static int remote_op(VcsGuiSession *s, const AcConfig *opts, const char *url,
                      const VcsGuiLogin *login, int push, const char *branch)
+/* push: 0 pull, 1 push, 2 push with tags */
 {
     AcConfig cfg = *opts;
     char repo_name[256];
@@ -397,6 +435,7 @@ static int remote_op(VcsGuiSession *s, const AcConfig *opts, const char *url,
     s->cancel_requested = 0;
     if (push) {
         ok = vcs_remote_push(&s->repo, &cfg, repo_name, url && url[0]);
+        if (ok && push == 2) ok = vcs_remote_push_tags(&s->repo, &cfg, repo_name);
     } else {
         if (!vcs_repo_lock(s->repo.amivcs_dir)) { g_active_session = NULL; return 0; }
         ok = vcs_remote_pull(&s->repo, &cfg, repo_name, branch);
@@ -417,6 +456,11 @@ static int remote_op(VcsGuiSession *s, const AcConfig *opts, const char *url,
 int vcsgui_push(VcsGuiSession *s, const AcConfig *opts, const char *url, const VcsGuiLogin *login)
 {
     return remote_op(s, opts, url, login, 1, NULL);
+}
+
+int vcsgui_push_tags(VcsGuiSession *s, const AcConfig *opts, const char *url, const VcsGuiLogin *login)
+{
+    return remote_op(s, opts, url, login, 2, NULL);
 }
 
 int vcsgui_pull(VcsGuiSession *s, const AcConfig *opts, const char *url, const VcsGuiLogin *login,

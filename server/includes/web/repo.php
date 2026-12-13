@@ -17,7 +17,8 @@ const DIFF_TOTAL_BYTES  = 4194304;  // Gesamtbudget der Diffs einer Commit-Seite
 
 function repoHeader(array $repo, string $tab, ?string $ref = null): string
 {
-    $tabs = ['code' => ['code', 'Code'], 'history' => ['history', 'Historie'], 'branches' => ['branch', 'Branches']];
+    $tabs = ['code' => ['code', 'Code'], 'history' => ['history', 'Historie'], 'branches' => ['branch', 'Branches'],
+             'tags' => ['tag', 'Tags']];
     if ($repo['is_owner']) {
         $tabs['settings'] = ['gear', 'Einstellungen'];
     }
@@ -33,7 +34,7 @@ function repoHeader(array $repo, string $tab, ?string $ref = null): string
   <?php if ($repo['description'] !== ''): ?><p class="repo-desc"><?= h($repo['description']) ?></p><?php endif; ?>
   <nav class="tabs" aria-label="Repository">
     <?php foreach ($tabs as $key => [$ic, $label]):
-        $q = ($ref !== null && $key !== 'settings' && $key !== 'branches') ? ['ref' => $ref] : []; ?>
+        $q = ($ref !== null && $key !== 'settings' && $key !== 'branches' && $key !== 'tags') ? ['ref' => $ref] : []; ?>
     <a href="<?= h(repoUrl($repo, $key, $q)) ?>"<?= $tab === $key ? ' class="active" aria-current="page"' : '' ?>><?= icon($ic) ?><?= h($label) ?></a>
     <?php endforeach; ?>
   </nav>
@@ -42,11 +43,13 @@ function repoHeader(array $repo, string $tab, ?string $ref = null): string
     return (string)ob_get_clean();
 }
 
-/* Auswahlfeld Branch/Commit; navigiert per JS, ohne JS per GET-Formular */
+/* Auswahlfeld Branch/Tag/Commit; navigiert per JS, ohne JS per GET-Formular */
 function refSelect(array $repo, RepoReader $rd, string $ref, string $view, string $path = ''): string
 {
     $branches = $rd->branches();
+    $tags     = $rd->tags();
     $isOid    = RepoReader::isOid($ref);
+    $isBranch = in_array($ref, array_column($branches, 'short'), true);
     ob_start(); ?>
 <form method="get" action="/web.php" class="refselect">
   <input type="hidden" name="r" value="<?= h($repo['owner'] . '/' . $repo['name']) ?>">
@@ -55,9 +58,15 @@ function refSelect(array $repo, RepoReader $rd, string $ref, string $view, strin
   <?= icon('branch') ?>
   <select name="ref" data-autosubmit aria-label="Branch">
     <?php if ($isOid): ?><option value="<?= h($ref) ?>" selected>Commit <?= h(shortOid($ref)) ?></option><?php endif; ?>
+    <?php if ($tags !== []): ?><optgroup label="Branches"><?php endif; ?>
     <?php foreach ($branches as $b): ?>
     <option value="<?= h($b['short']) ?>"<?= !$isOid && $b['short'] === $ref ? ' selected' : '' ?>><?= h($b['short']) ?></option>
     <?php endforeach; ?>
+    <?php if ($tags !== []): ?></optgroup><optgroup label="Tags">
+    <?php foreach ($tags as $t): ?>
+    <option value="<?= h($t['short']) ?>"<?= !$isOid && !$isBranch && $t['short'] === $ref ? ' selected' : '' ?>><?= h($t['short']) ?></option>
+    <?php endforeach; ?>
+    </optgroup><?php endif; ?>
   </select>
   <noscript><button type="submit" class="btn">Zeigen</button></noscript>
 </form>
@@ -219,6 +228,7 @@ function renderBlob(array $repo, RepoReader $rd, string $ref, string $commitOid,
     <span><?= h(fmtSize($size)) ?><?php if ($lines !== []): ?> · <?= count($lines) ?> Zeilen<?php endif; ?>
       <?php if ($latin1): ?><span class="pill pill-info" title="Kein gültiges UTF-8 – als ISO-8859-1 (Amiga) angezeigt">Latin-1</span><?php endif; ?></span>
     <span class="filebox-actions">
+      <?php if ($lines !== []): ?><a class="btn" href="<?= h(repoUrl($repo, 'blame', ['ref' => $ref, 'p' => $path])) ?>" title="Wer hat welche Zeile zuletzt geändert?">Blame</a><?php endif; ?>
       <a class="btn" href="<?= h(repoUrl($repo, 'raw', ['ref' => $ref, 'p' => $path])) ?>">Roh</a>
       <a class="btn" href="<?= h(repoUrl($repo, 'raw', ['ref' => $ref, 'p' => $path, 'dl' => 1])) ?>"><?= icon('download') ?>Herunterladen</a>
     </span>
@@ -269,7 +279,7 @@ function renderHistory(array $repo, RepoReader $rd, string $ref, int $page): str
 {
     $branches = $rd->branches();
     if ($ref === '') {
-        $refs = $branches;
+        $refs = array_merge($branches, $rd->tags());   /* Branches zuerst: deren Namen stehen vorn */
     } else {
         $oid  = $rd->resolve($ref);
         $refs = $oid === null ? [] : [['name' => $ref, 'oid' => $oid]];
@@ -296,7 +306,7 @@ function renderHistory(array $repo, RepoReader $rd, string $ref, int $page): str
   <input type="hidden" name="v" value="history">
   <?= icon('branch') ?>
   <select name="ref" data-autosubmit aria-label="Branch">
-    <option value="">Alle Branches</option>
+    <option value="">Alle Branches und Tags</option>
     <?php foreach ($branches as $b): ?>
     <option value="<?= h($b['short']) ?>"<?= $b['short'] === $ref ? ' selected' : '' ?>><?= h($b['short']) ?></option>
     <?php endforeach; ?>
@@ -312,7 +322,7 @@ function renderHistory(array $repo, RepoReader $rd, string $ref, int $page): str
     <tr>
       <td class="col-graph"><?= graphSvg($row, $graph['max_lanes'], $row['top']) ?></td>
       <td class="col-msg">
-        <?php foreach (array_filter(explode(', ', $row['decoration'])) as $d): ?><span class="deco"><?= icon('branch') ?><?= h($d) ?></span><?php endforeach; ?>
+        <?php foreach (array_filter(explode(', ', $row['decoration'])) as $d): ?><?php if (strncmp($d, 'tag: ', 5) === 0): ?><span class="deco deco-tag"><?= icon('tag') ?><?= h(substr($d, 5)) ?></span><?php else: ?><span class="deco"><?= icon('branch') ?><?= h($d) ?></span><?php endif; ?><?php endforeach; ?>
         <a href="<?= h(repoUrl($repo, 'commit', ['c' => $row['oid']])) ?>"><?= h(subjectLine($row['message'])) ?></a>
         <?php if (count($row['parents']) > 1): ?><span class="pill pill-info">Merge</span><?php endif; ?>
       </td>
@@ -483,6 +493,85 @@ function renderBranches(array $repo, RepoReader $rd): string
 </table>
 </div>
 <?php endif;
+    return (string)ob_get_clean();
+}
+
+/* ── Tags (seit 0.13) ──────────────────────────────────────────────── */
+
+function renderTags(array $repo, RepoReader $rd): string
+{
+    $tags = $rd->tags();
+    ob_start(); ?>
+<?= repoHeader($repo, 'tags') ?>
+<?php if ($tags === []): ?>
+  <div class="empty card"><?= icon('tag', 'ic empty-ic') ?><strong>Noch keine Tags</strong>
+    <span>Ein Tag benennt einen Stand, etwa eine Version: <code>amivcs tag v1.0</code>, dann <code>amivcs push --tags</code>.</span></div>
+<?php else: ?>
+<div class="table-scroll">
+<table class="datatable">
+  <thead><tr><th>Tag</th><th>Commit</th><th>Autor</th><th>Wann</th><th></th></tr></thead>
+  <tbody>
+  <?php foreach ($tags as $t):
+      $c = $rd->commit($t['oid']); ?>
+    <tr>
+      <td><a href="<?= h(repoUrl($repo, 'code', ['ref' => $t['short']])) ?>"><?= icon('tag') ?> <strong><?= h($t['short']) ?></strong></a></td>
+      <td><?php if ($c): ?><a href="<?= h(repoUrl($repo, 'commit', ['c' => $t['oid']])) ?>"><?= h(subjectLine($c['message'])) ?></a> <span class="mono muted"><?= h(shortOid($t['oid'])) ?></span><?php endif; ?></td>
+      <td><?= $c ? h($c['author']) : '' ?></td>
+      <td><?= $c ? h(relTime($c['mtime'])) : '' ?></td>
+      <td><a class="btn" href="<?= h(repoUrl($repo, 'zip', ['ref' => $t['short']])) ?>"><?= icon('download') ?>ZIP</a></td>
+    </tr>
+  <?php endforeach; ?>
+  </tbody>
+</table>
+</div>
+<?php endif;
+    return (string)ob_get_clean();
+}
+
+/* ── Blame (seit 0.13) ─────────────────────────────────────────────── */
+
+function renderBlame(array $repo, RepoReader $rd, string $ref, string $commitOid, string $path, array $node): string
+{
+    $max = defined('AMIVCS_BLAME_MAX_COMMITS') ? max(1, (int)AMIVCS_BLAME_MAX_COMMITS) : 500;
+    $res = Blame::run($rd, $commitOid, $path, $max);
+    $latin1 = false;
+    ob_start(); ?>
+<?= repoHeader($repo, 'code', $ref) ?>
+<div class="code-toolbar">
+  <?= refSelect($repo, $rd, $ref, 'blame', $path) ?>
+  <?= pathCrumbs($repo, $ref, $path, true) ?>
+</div>
+<section class="filebox">
+  <div class="filebox-head">
+    <span>Blame<?php if ($res !== null): ?> · <?= count($res['lines']) ?> Zeilen · <?= (int)$res['commits'] ?> Commits gelesen<?php endif; ?></span>
+    <span class="filebox-actions">
+      <a class="btn" href="<?= h(repoUrl($repo, 'blob', ['ref' => $ref, 'p' => $path])) ?>">Datei</a>
+    </span>
+  </div>
+  <?php if ($res === null): ?>
+    <div class="empty"><strong>Kein Blame möglich</strong><span>Binärdatei oder größer als <?= (int)(Blame::MAX_BYTES / 1024) ?> KB.</span></div>
+  <?php else:
+      if ($res['truncated']): ?>
+    <div class="flash flash-info">Historie nach <?= (int)$max ?> Commits abgeschnitten – ältere Zeilen stehen beim ältesten gelesenen Commit.</div>
+  <?php endif; ?>
+    <div class="code-scroll"><table class="code blame">
+    <?php $prev = null;
+    foreach ($res['lines'] as $i => $line):
+        [$oid, $orig] = $res['blame'][$i] ?? ['', 0];
+        [$text, $l1] = RepoReader::toUtf8($line);
+        $latin1 = $latin1 || $l1;
+        $first = $oid !== $prev;
+        $prev = $oid;
+        $c = ($first && $oid !== '') ? $rd->commit($oid) : null; ?>
+      <tr id="L<?= $i + 1 ?>"<?= $first ? ' class="blame-first"' : '' ?>>
+        <td class="blame-info"><?php if ($c): ?><a class="mono" href="<?= h(repoUrl($repo, 'commit', ['c' => $oid])) ?>" title="<?= h(subjectLine($c['message'])) ?>"><?= h(shortOid($oid)) ?></a>
+          <span class="muted"><?= h($c['author']) ?> · <?= h(date('d.m.Y', $c['mtime'])) ?></span><?php endif; ?></td>
+        <td class="ln"><a href="#L<?= $i + 1 ?>"><?= $i + 1 ?></a></td><td class="src"><?= h($text) ?></td></tr>
+    <?php endforeach; ?>
+    </table></div>
+  <?php endif; ?>
+</section>
+<?php
     return (string)ob_get_clean();
 }
 

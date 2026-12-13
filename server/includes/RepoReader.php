@@ -159,7 +159,7 @@ class RepoReader
     /* Branches, Standard-Branch zuerst: [['name'=>refs/heads/x,'short'=>x,'oid'=>…]] */
     public function branches(): array
     {
-        $stmt = DB::get()->prepare('SELECT name, oid FROM refs WHERE repo_id = ? AND oid <> \'\' ORDER BY name');
+        $stmt = DB::get()->prepare('SELECT name, oid FROM refs WHERE repo_id = ? AND oid <> \'\' AND name LIKE \'refs/heads/%\' ORDER BY name');
         $stmt->execute([(int)$this->repo['id']]);
         $out = [];
         foreach ($stmt->fetchAll() as $r) {
@@ -172,6 +172,23 @@ class RepoReader
                 return $a['name'] === $def ? -1 : 1;
             }
             return strnatcasecmp($a['short'], $b['short']);
+        });
+        return $out;
+    }
+
+    /* Tags (seit 0.13), neueste Version zuerst (natuerliche Sortierung,
+     * v0.10 nach v0.9): [['name'=>refs/tags/x,'short'=>x,'oid'=>…]] */
+    public function tags(): array
+    {
+        $stmt = DB::get()->prepare('SELECT name, oid FROM refs WHERE repo_id = ? AND oid <> \'\' AND name LIKE \'refs/tags/%\'');
+        $stmt->execute([(int)$this->repo['id']]);
+        $out = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $r['short'] = substr($r['name'], 10);
+            $out[] = $r;
+        }
+        usort($out, function (array $a, array $b): int {
+            return strnatcasecmp($b['short'], $a['short']);
         });
         return $out;
     }
@@ -189,13 +206,14 @@ class RepoReader
         return $all[0] ?? null;
     }
 
-    /* Branchname (kurz) oder Commit-OID -> Commit-OID */
+    /* Branch- oder Tagname (kurz) oder Commit-OID -> Commit-OID */
     public function resolve(string $ref): ?string
     {
         if (self::isOid($ref)) {
             return $this->commit($ref) !== null ? $ref : null;
         }
-        foreach ($this->branches() as $b) {
+        /* Branch vor Tag, wie im Client (vcs_repo_resolve_rev) */
+        foreach (array_merge($this->branches(), $this->tags()) as $b) {
             if ($b['short'] === $ref) {
                 return $b['oid'];
             }

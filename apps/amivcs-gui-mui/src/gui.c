@@ -25,11 +25,14 @@
 #include "http.h"
 #include "vcsname.h"
 #include "vcsconfig.h"
+#include "tag.h"
+#include "refs.h"
 #include <dos/dostags.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 /* ------------------------------------------------------------------ */
 #define ID_QUIT          1
@@ -57,6 +60,10 @@
 #define ID_MARK_RESOLVED   24
 #define ID_CONFLICT_ACTIVE 25
 #define ID_HISTORY_ACTIVE  26
+#define ID_NEW_TAG         27
+#define ID_DELETE_TAG      28
+#define ID_BLAME           29
+#define ID_PUSH_TAGS       30
 #define ID_LOGIN_OK        903
 #define ID_LOGIN_CANCEL    904
 
@@ -1046,6 +1053,146 @@ static void history_active(void)
     set(g_commit_diff, MUIA_List_Quiet, FALSE);
 }
 
+/* ------------------------------------------------------------------ */
+/* Tags and blame (since 0.13)                                          */
+
+/* the commit selected under History, else HEAD; label "3f2a91c0"/"HEAD" */
+static int selected_or_head(VcsOid *out, char *label, size_t lsz)
+{
+    LONG active = -1;
+    HistoryRow *row = NULL;
+    get(g_history_list, MUIA_List_Active, &active);
+    if (active >= 0) DoMethod(g_history_list, MUIM_List_GetEntry, active, &row);
+    if (row && row->entry) {
+        char hex[VCS_OID_HEX];
+        *out = row->entry->oid;
+        vcs_oid_to_hex(out, hex);
+        snprintf(label, lsz, "%.8s", hex);
+        return 1;
+    }
+    if (!vcs_head_resolve(g_session.repo.amivcs_dir, out)) return 0;
+    snprintf(label, lsz, "HEAD");
+    return 1;
+}
+
+static void do_new_tag(void)
+{
+    VcsOid commit;
+    char label[16], title[80], name[128];
+    char *u;
+    if (!g_session.is_open || !selected_or_head(&commit, label, sizeof(label))) return;
+    snprintf(title, sizeof(title), "New tag on commit %s (e.g. v1.0)", label);
+    if (!ask_string(title, "", name, sizeof(name)) || !name[0]) return;
+    u = vcs_text_from_local(name);   /* tag names are UTF-8 in the repository */
+    if (u) { vcs_utf8_copy(name, sizeof(name), u); free(u); }
+    if (!vcsgui_tag_create(&g_session, name, &commit))
+        MUI_Request(g_app, NULL, 0, "New Tag", "_OK", "%s", (char *)vcsgui_last_message());
+    else
+        set(g_main_status, MUIA_Text_Contents, "Tag created -- \"Push with Tags\" sends it to the server.");
+    refresh_ui();
+}
+
+static void do_delete_tag(void)
+{
+    char msg[1024], name[128];
+    int i, used;
+    char *u;
+    if (!g_session.is_open) return;
+    if (g_session.tags.n == 0) {
+        MUI_Request(g_app, NULL, 0, "Delete Tag", "_OK", "No tags yet.");
+        return;
+    }
+    strcpy(msg, "Tags:\n");
+    used = (int)strlen(msg);
+    for (i = 0; i < g_session.tags.n && used < (int)sizeof(msg) - 64; i++) {
+        char shown[128];
+        int n;
+        vcs_text_to_local_buf(g_session.tags.items[i].name + strlen(VCS_TAG_PREFIX), shown, sizeof(shown));
+        n = snprintf(msg + used, sizeof(msg) - (size_t)used, "  %s\n", shown);
+        if (n > 0) used += n;
+    }
+    MUI_Request(g_app, NULL, 0, "Delete Tag", "_OK", "%s", msg);
+    if (!ask_string("Delete tag (only here -- the server keeps its copy)", "", name, sizeof(name)) || !name[0]) return;
+    u = vcs_text_from_local(name);
+    if (u) { vcs_utf8_copy(name, sizeof(name), u); free(u); }
+    if (!vcsgui_tag_delete(&g_session, name))
+        MUI_Request(g_app, NULL, 0, "Delete Tag", "_OK", "%s", (char *)vcsgui_last_message());
+    refresh_ui();
+}
+
+/* Blame into the commit pane under History: "3f2a91c0 Ronny Kr 2026-11-19  12| text";
+ * the commit is named only where a new block starts. */
+static void do_blame(void)
+{
+    VcsOid commit;
+    char label[16], title[96], local[512], path[1024];
+    LONG active = -1;
+    VcsBlame b;
+    long k;
+    const VcsOid *prev = NULL;
+    char *row;
+
+    if (!g_session.is_open || !selected_or_head(&commit, label, sizeof(label))) return;
+    local[0] = '\0';
+    get(g_unstaged_list, MUIA_List_Active, &active);
+    if (active >= 0 && active < g_session.unstaged.n)
+        vcs_text_to_local_buf(g_session.unstaged.items[active].path, local, sizeof(local));
+    snprintf(title, sizeof(title), "Blame: file as of %s", label);
+    if (!ask_string(title, local, local, sizeof(local)) || !local[0]) return;
+    if (!vcs_path_from_local(local, path, sizeof(path))) return;
+
+    begin_work("Blame...");
+    if (!vcsgui_blame(&g_session, &commit, path, &b)) {
+        end_work();
+        MUI_Request(g_app, NULL, 0, "Blame", "_OK", "%s", (char *)vcsgui_last_message());
+        vcs_blame_free(&b);
+        return;
+    }
+    end_work();
+
+    row = (char *)malloc(512);
+    if (!row) { vcs_blame_free(&b); return; }
+    set(g_commit_diff, MUIA_List_Quiet, TRUE);
+    DoMethod(g_commit_diff, MUIM_List_Clear);
+    snprintf(row, 512, "\33bBlame %s (%s)%s", local, label, b.truncated ? " -- history cut off" : "");
+    DoMethod(g_commit_diff, MUIM_List_InsertSingle, row, MUIV_List_Insert_Bottom);
+    for (k = 0; k < b.lines.n; k++) {
+        const VcsLine *ln = &b.lines.items[k];
+        char info[40], text[200];
+        int t = 0;
+        long j;
+        info[0] = '\0';
+        if (!prev || !vcs_oid_equal(prev, &b.blame[k].commit)) {
+            const VcsLogEntry *e = vcsgui_log_find(&g_session, &b.blame[k].commit);
+            char hex[VCS_OID_HEX], who[16] = "", date[12] = "";
+            vcs_oid_to_hex(&b.blame[k].commit, hex);
+            if (e) {
+                char *lt;
+                time_t tt = (time_t)e->mtime;
+                vcs_text_to_local_buf(e->author, who, sizeof(who));
+                lt = strchr(who, '<');
+                if (lt) *lt = '\0';
+                strftime(date, sizeof(date), "%Y-%m-%d", gmtime(&tt));
+            }
+            snprintf(info, sizeof(info), "%.8s %-8.8s %s", hex, who, date);
+        }
+        prev = &b.blame[k].commit;
+        /* tabs to spaces, no ESC (MUI list codes) */
+        for (j = 0; j < ln->tlen && t < (int)sizeof(text) - 1; j++) {
+            char c = ln->p[j];
+            if (c == '\t') { do text[t++] = ' '; while ((t % 8) && t < (int)sizeof(text) - 1); }
+            else text[t++] = (c == 27) ? '?' : c;
+        }
+        text[t] = '\0';
+        snprintf(row, 512, "%-28s%5ld| %s", info, k + 1, text);
+        DoMethod(g_commit_diff, MUIM_List_InsertSingle, row, MUIV_List_Insert_Bottom);
+    }
+    set(g_commit_diff, MUIA_List_Quiet, FALSE);
+    free(row);
+    vcs_blame_free(&b);
+    set(g_main_status, MUIA_Text_Contents, "Blame shown under History.");
+}
+
 /* Like git, everything except clone/push/pull works without any network:
  * bsdsocket.library/AmiSSL are only opened on the first remote operation
  * (main_mui.c no longer calls http_init() at startup). If that fails the
@@ -1077,6 +1224,7 @@ static int ensure_network(const char *title)
 #define OP_CLONE 0
 #define OP_PUSH  1
 #define OP_PULL  2
+#define OP_PUSH_TAGS 3
 static int run_remote(int op, const char *url, const char *local_dir)
 {
     VcsGuiLogin login;
@@ -1097,6 +1245,7 @@ static int run_remote(int op, const char *url, const char *local_dir)
         begin_remote_op();
         if (op == OP_CLONE)      ok = vcsgui_clone(&g_session, &g_cfg, url, &login, local_dir);
         else if (op == OP_PUSH)  ok = vcsgui_push(&g_session, &g_cfg, url, &login);
+        else if (op == OP_PUSH_TAGS) ok = vcsgui_push_tags(&g_session, &g_cfg, url, &login);
         else                     ok = vcsgui_pull(&g_session, &g_cfg, url, &login, NULL);
         end_remote_op();
         if (!ok && !vcsgui_auth_failed()) break;
@@ -1137,6 +1286,24 @@ static void do_push(void)
     ok = run_remote(OP_PUSH, use_url, NULL);
     if (ok < 0) return;
     if (!ok) MUI_Request(g_app, NULL, 0, "Push", "_OK", "%s", (char *)vcsgui_last_message());
+    else set(g_main_status, MUIA_Text_Contents, vcsgui_last_message());
+    refresh_ui();
+}
+
+static void do_push_tags(void)
+{
+    char remote[AC_MAX_URL], user[64];
+    int ok;
+
+    if (!g_session.is_open) return;
+    if (!vcsgui_remote_info(&g_session, remote, sizeof(remote), user, sizeof(user), NULL)) {
+        MUI_Request(g_app, NULL, 0, "Push with Tags", "_OK", "This repository has no remote yet.\nPush it once first.");
+        return;
+    }
+    if (!ensure_network("Push with Tags")) return;
+    ok = run_remote(OP_PUSH_TAGS, NULL, NULL);
+    if (ok < 0) return;
+    if (!ok) MUI_Request(g_app, NULL, 0, "Push with Tags", "_OK", "%s", (char *)vcsgui_last_message());
     else set(g_main_status, MUIA_Text_Contents, vcsgui_last_message());
     refresh_ui();
 }
@@ -1222,10 +1389,15 @@ static struct NewMenu MenuData[] = {
     { NM_ITEM,  "Switch Branch...", "S", 0, 0, (APTR)ID_SWITCH_BRANCH },
     { NM_ITEM,  "Merge Branch...", "M", 0, 0, (APTR)ID_MERGE_BRANCH },
     { NM_ITEM,  "Abort Merge", 0, 0, 0, (APTR)ID_ABORT_MERGE },
+    { NM_ITEM,  NM_BARLABEL, 0, 0, 0, (APTR)0 },
+    { NM_ITEM,  "New Tag on Selected Commit...", "T", 0, 0, (APTR)ID_NEW_TAG },
+    { NM_ITEM,  "Delete Tag...", 0, 0, 0, (APTR)ID_DELETE_TAG },
+    { NM_ITEM,  "Blame File...", 0, 0, 0, (APTR)ID_BLAME },
 
     { NM_TITLE, "Remote", 0, 0, 0, (APTR)0 },
     { NM_ITEM,  "Clone...", 0, 0, 0, (APTR)ID_CLONE },
     { NM_ITEM,  "Push", "P", 0, 0, (APTR)ID_PUSH },
+    { NM_ITEM,  "Push with Tags", 0, 0, 0, (APTR)ID_PUSH_TAGS },
     { NM_ITEM,  "Pull", "L", 0, 0, (APTR)ID_PULL },
 
     { NM_END, NULL, 0, 0, 0, (APTR)0 },
@@ -1515,6 +1687,10 @@ int gui_run(const AcConfig *cfg, const char *repo_path)
         case ID_MARK_RESOLVED:  do_resolve(2); break;
         case ID_CONFLICT_ACTIVE: conflict_active(); break;
         case ID_HISTORY_ACTIVE: history_active(); break;
+        case ID_NEW_TAG:        do_new_tag(); break;
+        case ID_DELETE_TAG:     do_delete_tag(); break;
+        case ID_BLAME:          do_blame(); break;
+        case ID_PUSH_TAGS:      do_push_tags(); break;
         default: break;
         }
         /* A Ctrl-C (only possible when started from a Shell) cancels the

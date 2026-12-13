@@ -261,7 +261,13 @@ int vcs_remote_create_repo(const AcConfig *cfg, const char *repo_name)
 
 /* missing (may be NULL): set to 1, without an error message, if the
  * server has no such repository (code 404) -- a push creates it then. */
-static int fetch_remote_refs(const AcConfig *cfg, const char *repo_name, VcsRefList *out, int *missing)
+/* The server's refs. with_tags == 0: the branches only (refs/heads/);
+ * with_tags != 0: the tags only (refs/tags/, asked for with tags=1 -- a
+ * server older than 0.13 ignores that and sends branches, which the
+ * filter below drops: "no tags"). Filtered here as well, so a server bug
+ * can never turn a tag into a branch on this side. */
+static int fetch_remote_refs(const AcConfig *cfg, const char *repo_name, VcsRefList *out, int *missing,
+                             int with_tags)
 {
     char query[300];
     JSON_Value *val;
@@ -272,7 +278,7 @@ static int fetch_remote_refs(const AcConfig *cfg, const char *repo_name, VcsRefL
     out->items = NULL;
     out->n = out->cap = 0;
 
-    snprintf(query, sizeof(query), "action=refs&repo=%s", repo_name);
+    snprintf(query, sizeof(query), "action=refs&repo=%s%s", repo_name, with_tags ? "&tags=1" : "");
     if (!api_get_json(cfg, query, &val, &obj, 1)) return 0;
     if (missing) *missing = 0;
     if (!json_is_ok(obj)) {
@@ -293,6 +299,7 @@ static int fetch_remote_refs(const AcConfig *cfg, const char *repo_name, VcsRefL
         vcs_refs_upsert(out, name, &oid);
     }
     json_value_free(val);
+    vcs_refs_keep_prefix(out, with_tags ? VCS_TAG_PREFIX : VCS_REF_PREFIX);
     return 1;
 }
 
@@ -548,7 +555,7 @@ int vcs_remote_clone(const AcConfig *cfg, const char *repo_name, const char *loc
         set_clone_pending(repo.amivcs_dir, repo_name);
     }
 
-    if (!fetch_remote_refs(cfg, repo_name, &remote_refs, NULL)) return 0;
+    if (!fetch_remote_refs(cfg, repo_name, &remote_refs, NULL, 0)) return 0;
     if (remote_refs.n == 0) {
         ui_notify(UI_INFO, "Cloned empty repository '%s'.", repo_name);
         vcs_refs_free(&remote_refs);
@@ -627,6 +634,7 @@ int vcs_remote_clone(const AcConfig *cfg, const char *repo_name, const char *loc
     remember_remote(repo.amivcs_dir, cfg, repo_name);
     set_clone_pending(repo.amivcs_dir, NULL);
     vcs_refs_free(&remote_refs);
+    vcs_remote_fetch_tags(&repo, cfg, repo_name);   /* a failure only warns: the clone is complete */
     return 1;
 }
 
@@ -694,60 +702,17 @@ static int is_ancestor_or_equal(const VcsObjStore *store, const VcsOid *ancestor
     return found;
 }
 
-int vcs_remote_push(VcsRepo *repo, const AcConfig *cfg, const char *repo_name, int create)
+/* Uploads every object reachable from start that the server does not
+ * have yet (action=has, then put-object): the object part of a push,
+ * shared by the branch push and push --tags. Returns 1 on success, 0 on
+ * an error or a cancel (already reported). */
+static int upload_reachable(VcsRepo *repo, const AcConfig *cfg, const char *resolved_name, const VcsOid *start)
 {
-    const char *resolved_name = repo_name;
-    VcsHead head;
-    VcsOid local_commit;
     VcsOidSet reachable;
     VcsOid *oids = NULL;
     VcsObjType *types = NULL;
     int i, n = 0;
     char *have_flags = NULL;
-    VcsRefList remote_refs;
-    char fullname[192];
-    char remote_old_hex[VCS_OID_HEX];
-
-    if (!repo_name || !repo_name[0]) { ui_notify(UI_ERROR, "amivcs: no remote repository"); return 0; }
-    if (create && !ensure_repo_exists(cfg, resolved_name)) return 0;
-
-    if (!vcs_head_load(repo->amivcs_dir, &head)) return 0;
-    if (head.detached) { ui_notify(UI_ERROR, "amivcs: HEAD is detached -- switch to a branch first"); return 0; }
-    if (!vcs_head_resolve(repo->amivcs_dir, &local_commit)) return 0;
-    if (vcs_oid_is_zero(&local_commit)) { ui_notify(UI_ERROR, "amivcs: nothing to push -- no commits yet"); return 0; }
-
-    /* Fast-forward safety check -- MUST happen here, client-side: the
-     * server's update-ref is a plain compare-and-swap on the ref's
-     * current value (see server/includes/RefStore.php), it has no
-     * concept of commit ancestry at all (ADR 09: the server carries no
-     * VCS logic whatsoever). Nothing server-side would ever catch a
-     * diverged push -- skipping this check would let a push silently
-     * overwrite someone else's commits instead of being refused. */
-    snprintf(fullname, sizeof(fullname), "%s%s", VCS_REF_PREFIX, head.branch);
-    {
-        int missing = 0;
-        if (!fetch_remote_refs(cfg, resolved_name, &remote_refs, &missing)) {
-            /* a remote URL set beforehand (amivcs remote, AmiVCSConfig)
-             * whose repository does not exist yet: create it, like a push
-             * with the URL would */
-            if (!missing || create) {
-                if (missing) ui_notify(UI_ERROR, "amivcs: No such repository");
-                return 0;
-            }
-            if (!ensure_repo_exists(cfg, resolved_name)) return 0;
-            ui_notify(UI_INFO, "amivcs: created %s on the server", resolved_name);
-            if (!fetch_remote_refs(cfg, resolved_name, &remote_refs, NULL)) return 0;
-        }
-    }
-    {
-        VcsRef *r = vcs_refs_find(&remote_refs, fullname);
-        VcsOid remote_oid = r ? r->oid : VCS_OID_ZERO;
-        vcs_refs_free(&remote_refs);
-        if (!is_ancestor_or_equal(&repo->store, &remote_oid, &local_commit)) {
-            ui_notify(UI_ERROR, "amivcs: rejected -- the server has commits you don't have; pull and merge first");
-            return 0;
-        }
-    }
 
     /* Collect every object reachable from local_commit (full history --
      * v1 doesn't track "already pushed up to here", it just asks the
@@ -757,7 +722,7 @@ int vcs_remote_push(VcsRepo *repo, const AcConfig *cfg, const char *repo_name, i
         VcsOidSet queue;
         int qi = 0;
         vcs_oidset_init(&queue);
-        vcs_oidset_add(&queue, &local_commit);
+        vcs_oidset_add(&queue, start);
 
         while (qi < queue.n) {
             VcsOid cur = queue.items[qi++];
@@ -892,9 +857,63 @@ int vcs_remote_push(VcsRepo *repo, const AcConfig *cfg, const char *repo_name, i
     free(types);
     free(have_flags);
     vcs_oidset_free(&reachable); /* also frees oids, which aliased reachable.items */
+    return 1;
+}
+
+int vcs_remote_push(VcsRepo *repo, const AcConfig *cfg, const char *repo_name, int create)
+{
+    const char *resolved_name = repo_name;
+    VcsHead head;
+    VcsOid local_commit;
+    VcsRefList remote_refs;
+    char fullname[192];
+    char remote_old_hex[VCS_OID_HEX];
+
+    if (!repo_name || !repo_name[0]) { ui_notify(UI_ERROR, "amivcs: no remote repository"); return 0; }
+    if (create && !ensure_repo_exists(cfg, resolved_name)) return 0;
+
+    if (!vcs_head_load(repo->amivcs_dir, &head)) return 0;
+    if (head.detached) { ui_notify(UI_ERROR, "amivcs: HEAD is detached -- switch to a branch first"); return 0; }
+    if (!vcs_head_resolve(repo->amivcs_dir, &local_commit)) return 0;
+    if (vcs_oid_is_zero(&local_commit)) { ui_notify(UI_ERROR, "amivcs: nothing to push -- no commits yet"); return 0; }
+
+    /* Fast-forward safety check -- MUST happen here, client-side: the
+     * server's update-ref is a plain compare-and-swap on the ref's
+     * current value (see server/includes/RefStore.php), it has no
+     * concept of commit ancestry at all (ADR 09: the server carries no
+     * VCS logic whatsoever). Nothing server-side would ever catch a
+     * diverged push -- skipping this check would let a push silently
+     * overwrite someone else's commits instead of being refused. */
+    snprintf(fullname, sizeof(fullname), "%s%s", VCS_REF_PREFIX, head.branch);
+    {
+        int missing = 0;
+        if (!fetch_remote_refs(cfg, resolved_name, &remote_refs, &missing, 0)) {
+            /* a remote URL set beforehand (amivcs remote, AmiVCSConfig)
+             * whose repository does not exist yet: create it, like a push
+             * with the URL would */
+            if (!missing || create) {
+                if (missing) ui_notify(UI_ERROR, "amivcs: No such repository");
+                return 0;
+            }
+            if (!ensure_repo_exists(cfg, resolved_name)) return 0;
+            ui_notify(UI_INFO, "amivcs: created %s on the server", resolved_name);
+            if (!fetch_remote_refs(cfg, resolved_name, &remote_refs, NULL, 0)) return 0;
+        }
+    }
+    {
+        VcsRef *r = vcs_refs_find(&remote_refs, fullname);
+        VcsOid remote_oid = r ? r->oid : VCS_OID_ZERO;
+        vcs_refs_free(&remote_refs);
+        if (!is_ancestor_or_equal(&repo->store, &remote_oid, &local_commit)) {
+            ui_notify(UI_ERROR, "amivcs: rejected -- the server has commits you don't have; pull and merge first");
+            return 0;
+        }
+    }
+
+    if (!upload_reachable(repo, cfg, resolved_name, &local_commit)) return 0;
 
     /* Ref update, CAS against whatever the server currently has. */
-    if (!fetch_remote_refs(cfg, resolved_name, &remote_refs, NULL)) return 0;
+    if (!fetch_remote_refs(cfg, resolved_name, &remote_refs, NULL, 0)) return 0;
     snprintf(fullname, sizeof(fullname), "%s%s", VCS_REF_PREFIX, head.branch);
     remote_old_hex[0] = '\0';
     {
@@ -961,7 +980,7 @@ int vcs_remote_pull(VcsRepo *repo, const AcConfig *cfg, const char *repo_name, c
         branch_name = head.branch;
     }
 
-    if (!fetch_remote_refs(cfg, resolved_name, &remote_refs, NULL)) return 0;
+    if (!fetch_remote_refs(cfg, resolved_name, &remote_refs, NULL, 0)) return 0;
     snprintf(fullname, sizeof(fullname), "%s%s", VCS_REF_PREFIX, branch_name);
     r = vcs_refs_find(&remote_refs, fullname);
     if (!r) {
@@ -981,6 +1000,132 @@ int vcs_remote_pull(VcsRepo *repo, const AcConfig *cfg, const char *repo_name, c
     }
     if (fetched > 0) progress_line("Receiving objects", fetched, 0, 1);
 
+    vcs_remote_fetch_tags(repo, cfg, resolved_name);   /* only warns on failure */
+
     snprintf(label, sizeof(label), "%s/%s", resolved_name, branch_name);
     return vcs_repo_merge_commit(repo, &theirs_commit, label);
+}
+
+/* ------------------------------------------------------------------ */
+/* Tags (since 0.13)                                                   */
+
+/* update-ref for one tag: old "" = create, new "" = delete. 1 on success.
+ * A server older than 0.13 refuses refs/tags/ with 400 "Invalid ref
+ * name": said so in plain words. */
+static int update_tag_ref(const AcConfig *cfg, const char *repo_name, const char *fullname,
+                          const char *old_hex, const char *new_hex)
+{
+    char query[800], name_q[400];
+    JSON_Value *val;
+    JSON_Object *obj;
+    int ok;
+
+    query_escape(fullname, name_q, sizeof(name_q));
+    snprintf(query, sizeof(query), "action=update-ref&repo=%s&name=%s&old=%s&new=%s",
+             repo_name, name_q, old_hex, new_hex);
+    if (!api_get_json(cfg, query, &val, &obj, 0)) return 0;   /* CAS: no retry */
+    ok = json_is_ok(obj);
+    if (!ok) {
+        if (AC_DTOL(json_object_get_number(obj, "code")) == 400)
+            ui_notify(UI_ERROR, "amivcs: the server refuses tag '%s' -- tags need an AmiVCS server 0.13 or newer",
+                      vcs_shown(fullname + strlen(VCS_TAG_PREFIX)));
+        else
+            report_json_error(obj, "tag update rejected");
+    }
+    json_value_free(val);
+    return ok;
+}
+
+int vcs_remote_fetch_tags(VcsRepo *repo, const AcConfig *cfg, const char *repo_name)
+{
+    VcsRefList remote, local;
+    VcsOidSet visited;
+    long fetched = 0;
+    int cancelled = 0, i, added = 0, ok = 1;
+
+    if (!fetch_remote_refs(cfg, repo_name, &remote, NULL, 1)) return 0;
+    if (remote.n == 0) { vcs_refs_free(&remote); return 1; }
+    if (!vcs_refs_load(repo->amivcs_dir, &local)) { vcs_refs_free(&remote); return 0; }
+
+    vcs_oidset_init(&visited);
+    for (i = 0; i < remote.n; i++) {
+        VcsRef *mine = vcs_refs_find(&local, remote.items[i].name);
+        if (mine) {
+            if (!vcs_oid_equal(&mine->oid, &remote.items[i].oid))
+                ui_notify(UI_WARN, "amivcs: tag '%s' differs on the server -- kept yours",
+                          vcs_shown(remote.items[i].name + strlen(VCS_TAG_PREFIX)));
+            continue;
+        }
+        if (!fetch_objects(repo, cfg, repo_name, &remote.items[i].oid, VCS_OBJ_COMMIT,
+                           &visited, &fetched, &cancelled)) {
+            ok = 0;
+            break;
+        }
+        vcs_refs_upsert(&local, remote.items[i].name, &remote.items[i].oid);
+        added++;
+    }
+    vcs_oidset_free(&visited);
+    if (fetched > 0) progress_line("Receiving objects", fetched, 0, 1);
+    if (added > 0 && !vcs_refs_save(repo->amivcs_dir, &local)) ok = 0;
+    if (added > 0 && ok) ui_notify(UI_INFO, "Fetched %d new tag(s).", added);
+    if (!ok) ui_notify(UI_WARN, "amivcs: tags %s", cancelled ? "cancelled" : "not fetched completely");
+    vcs_refs_free(&local);
+    vcs_refs_free(&remote);
+    return ok;
+}
+
+int vcs_remote_push_tags(VcsRepo *repo, const AcConfig *cfg, const char *repo_name)
+{
+    VcsRefList remote, local;
+    int i, pushed = 0, ok = 1;
+
+    if (!repo_name || !repo_name[0]) { ui_notify(UI_ERROR, "amivcs: no remote repository"); return 0; }
+    if (!vcs_refs_load(repo->amivcs_dir, &local)) return 0;
+    vcs_refs_keep_prefix(&local, VCS_TAG_PREFIX);
+    if (local.n == 0) { ui_notify(UI_INFO, "No tags to push."); vcs_refs_free(&local); return 1; }
+    if (!fetch_remote_refs(cfg, repo_name, &remote, NULL, 1)) { vcs_refs_free(&local); return 0; }
+
+    for (i = 0; i < local.n && ok; i++) {
+        const char *short_name = local.items[i].name + strlen(VCS_TAG_PREFIX);
+        VcsRef *theirs = vcs_refs_find(&remote, local.items[i].name);
+        char hex[VCS_OID_HEX];
+        if (theirs) {
+            if (!vcs_oid_equal(&theirs->oid, &local.items[i].oid))
+                ui_notify(UI_WARN, "amivcs: tag '%s' points elsewhere on the server -- not changed "
+                          "(tags never move there: push --delete-tag %s, then push --tags)",
+                          vcs_shown(short_name), vcs_shown(short_name));
+            continue;
+        }
+        ok = upload_reachable(repo, cfg, repo_name, &local.items[i].oid);
+        vcs_oid_to_hex(&local.items[i].oid, hex);
+        if (ok) ok = update_tag_ref(cfg, repo_name, local.items[i].name, "", hex);
+        if (ok) { ui_notify(UI_INFO, "Pushed tag '%s'.", vcs_shown(short_name)); pushed++; }
+    }
+    if (ok && pushed == 0) ui_notify(UI_INFO, "The server has all tags already.");
+    vcs_refs_free(&remote);
+    vcs_refs_free(&local);
+    return ok;
+}
+
+int vcs_remote_delete_tag(const AcConfig *cfg, const char *repo_name, const char *tag)
+{
+    VcsRefList remote;
+    VcsRef *r;
+    char fullname[192], hex[VCS_OID_HEX];
+    int ok;
+
+    if (!repo_name || !repo_name[0]) { ui_notify(UI_ERROR, "amivcs: no remote repository"); return 0; }
+    if (!fetch_remote_refs(cfg, repo_name, &remote, NULL, 1)) return 0;
+    snprintf(fullname, sizeof(fullname), "%s%s", VCS_TAG_PREFIX, tag);
+    r = vcs_refs_find(&remote, fullname);
+    if (!r) {
+        ui_notify(UI_ERROR, "amivcs: the server has no tag '%s'", vcs_shown(tag));
+        vcs_refs_free(&remote);
+        return 0;
+    }
+    vcs_oid_to_hex(&r->oid, hex);
+    vcs_refs_free(&remote);
+    ok = update_tag_ref(cfg, repo_name, fullname, hex, "");
+    if (ok) ui_notify(UI_INFO, "Deleted tag '%s' on the server (your copy stays).", vcs_shown(tag));
+    return ok;
 }
