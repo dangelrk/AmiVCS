@@ -1,5 +1,5 @@
 @database "AmiVCS.guide"
-@$VER: AmiVCS.guide 0.11 (08.11.2026)
+@$VER: AmiVCS.guide 0.12 (13.12.2026)
 @author "Ronny Krueger"
 @(c) "2026 Ronny Krueger, GPL-3.0-or-later"
 @wordwrap
@@ -111,7 +111,7 @@ Zusätzlich für Serververbindungen (clone/push/pull in amivcs und
 amivcs-gui):
   - ein TCP/IP-Stack mit bsdsocket.library (z.B. Roadshow, AmiTCP
     oder Miami), gestartet und online
-  - AmiSSL 6 (amisslmaster.library in LIBS:); alle Verbindungen
+  - AmiSSL 6.2 oder neuer (amisslmaster.library in LIBS:); alle Verbindungen
     laufen über HTTPS
 
 Zusätzlich für amivcs-gui:
@@ -980,7 +980,6 @@ Bewusste Grenzen der Version 1:
     Wurzelverzeichnis arbeiten.
   - Kein Rebase, Cherry-Pick, Stash, Reflog, keine signierten
     Commits, keine Tags.
-  - Kein Diff-Befehl.
   - Auf dem Server nur eigene Repositories, keine Team-Repositories.
   - Die Größe einer einzelnen Datei begrenzt der Server
     (AMIVCS_MAX_UPLOAD, Standard 100 MB).
@@ -1332,6 +1331,15 @@ Schwesterprojekte:
 
 Versionsgeschichte
 ------------------
+
+Programmversion 0.12 (13.12.2026)
+  - Gebaut mit AmiSSL 6.2 (OpenSSL 4). Für clone/push/pull wird
+    jetzt AmiSSL 6.2 oder neuer gebraucht; mit einem älteren AmiSSL
+    kommt "AmiSSL 6 required (installed AmiSSL is too old)".
+  - amivcs-gui (MUI): Die Kopfzeile rutschte bei großer
+    Bildschirmschrift unter die Reiter. Behoben.
+  - Handbuch auch auf Englisch (AmiVCS_english.guide). Der
+    Installer fragt, welche Sprache er installiert.
 
 Programmversion 0.11 (19.11.2026)
   - Diff und Merge: Textdateien werden zeilenweise zusammengeführt,

@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AmiVCS – Manual</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --fg: #1a1a1a;
+    --muted: #5a5a5a;
+    --border: #ddd;
+    --code-bg: #f4f4f4;
+    --accent: #0a5fb0;
+    --table-head: #eef3f9;
+    --callout-bg: #fff8e6;
+    --callout-border: #e6c260;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171a;
+      --fg: #e6e6e6;
+      --muted: #a0a0a0;
+      --border: #333;
+      --code-bg: #1e2226;
+      --accent: #5aa9ff;
+      --table-head: #1c2733;
+      --callout-bg: #2a2410;
+      --callout-border: #6b5a1e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.55;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 2.5rem 1.5rem 6rem; }
+  h1, h2, h3, h4 { line-height: 1.25; scroll-margin-top: 1rem; }
+  h1 { font-size: 2rem; margin-bottom: .25rem; }
+  h2 {
+    font-size: 1.4rem;
+    margin-top: 3rem;
+    padding-bottom: .4rem;
+    border-bottom: 2px solid var(--border);
+  }
+  h3 { font-size: 1.1rem; margin-top: 2rem; color: var(--accent); }
+  h4 { font-size: 1rem; margin-top: 1.5rem; }
+  .subtitle { color: var(--muted); margin-top: 0; }
+  code, pre {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: .88em;
+  }
+  code {
+    background: var(--code-bg);
+    padding: .1em .35em;
+    border-radius: 4px;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: .9rem 1rem;
+    border-radius: 8px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+  }
+  pre code { background: none; padding: 0; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1rem 0 1.5rem;
+    font-size: .92em;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: .5rem .65rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: var(--table-head); }
+  td code, th code { white-space: nowrap; }
+  a { color: var(--accent); }
+  .toc {
+    background: var(--table-head);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.5rem;
+    margin: 1.5rem 0 2.5rem;
+  }
+  .toc h2 { border: none; margin: 0 0 .5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .toc ol { margin: 0; padding-left: 1.2rem; columns: 2; column-gap: 2rem; }
+  .toc li { break-inside: avoid; margin-bottom: .25rem; }
+  .callout {
+    background: var(--callout-bg);
+    border: 1px solid var(--callout-border);
+    border-radius: 8px;
+    padding: .8rem 1.1rem;
+    margin: 1.2rem 0;
+    font-size: .93em;
+  }
+  .callout strong { display: inline-block; margin-bottom: .2rem; }
+  .platform-tag {
+    display: inline-block;
+    font-size: .72em;
+    font-weight: 600;
+    padding: .1em .5em;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    margin-left: .4em;
+    vertical-align: middle;
+  }
+  footer {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: .85em;
+  }
+  .backtotop { font-size: .8em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>AmiVCS</h1>
+<p class="subtitle">Manual – version control for the Amiga and the PC · As of 13.12.2026 (program version 0.12)</p>
+
+<p>The programs' user interface is in German. This manual quotes their menus and messages verbatim, with an English gloss on first use.</p>
+
+<div class="callout"><strong>Note:</strong> Experimental software, developed with the help of Claude (an AI assistant by Anthropic) and written primarily for the author's own use. Please try it with copies of your data first; use at your own risk.</div>
+
+<p>AmiVCS is a small, deliberately simple version control system
+for AmigaOS 3.x and the PC (macOS/Linux/Windows). Almost everything runs
+purely locally in the working directory; a server is only needed for
+<code>clone</code>, <code>push</code> and <code>pull</code>.
+AmiVCS is <strong>not a Git clone</strong>: it adopts proven core
+ideas (commit, tree and blob, branches, per-file staging,
+3-way merge), but deliberately does without rebase, cherry-pick, stash,
+reflog and the like. The goal is a system that runs smoothly on a 68020
+without an FPU and that can be understood completely.</p>
+
+<pre>  PC client (libcurl)  ─┐   HTTPS   ┌──────────────────────────────────┐
+                        ├──────────►│ web server + PHP (server/)       │
+  Amiga client (AmiSSL)─┘           │  api.php  object/ref storage     │
+          │                         │  web.php  read-only view         │
+          │ local, no server        │  MariaDB  users, repos, refs     │
+          ▼                         │  Storage  objects as files       │
+  working directory + .amivcs/      └──────────────────────────────────┘
+  init · add · commit · log · branch · switch · merge · diff · show · gc</pre>
+
+<table>
+<tr><th>Component</th><th>Platform</th><th>Purpose</th></tr>
+<tr><td><code>amivcs</code></td><td>Amiga + PC</td><td>command-line client, all commands</td></tr>
+<tr><td><code>amivcs-gui</code></td><td>Amiga (MUI) / PC (Qt 6)</td><td>interface in the style of “git gui”</td></tr>
+<tr><td><code>AmiVCSConfig</code></td><td>Amiga</td><td>settings: name/e-mail for the commits, remote URL and user per repository</td></tr>
+<tr><td>Server (<code>server/</code>)</td><td>web server</td><td>stores only objects and branch pointers; plus a read-only web interface</td></tr>
+</table>
+
+<p>Every repository is an entirely normal directory. AmiVCS creates the
+subdirectory <code>.amivcs</code> and the file
+<code>.amivcsignore</code> in it; everything else belongs to you. AmiVCS
+is completely separate from AmiCloud: its own server, its own database,
+its own configuration, its own credentials.</p>
+
+<div class="toc">
+<h2>Contents</h2>
+<ol>
+<li><a href="#voraussetzungen">Requirements</a></li>
+<li><a href="#installation">Installing on the Amiga</a></li>
+<li><a href="#installation-pc">Installing on the PC</a></li>
+<li><a href="#konfiguration">Configuration</a></li>
+<li><a href="#prefs">AmiVCSConfig</a></li>
+<li><a href="#cli">amivcs – usage and options</a></li>
+<li><a href="#lokal">amivcs – local commands</a></li>
+<li><a href="#remote">amivcs – server commands</a></li>
+<li><a href="#gui-mui">amivcs-gui (MUI, Amiga)</a></li>
+<li><a href="#gui-qt">amivcs-gui (Qt, PC)</a></li>
+<li><a href="#workflow">Typical workflow</a></li>
+<li><a href="#konflikte">Resolving conflicts</a></li>
+<li><a href="#ignore">.amivcsignore</a></li>
+<li><a href="#modell">Object model and limits</a></li>
+<li><a href="#server">Setting up the server</a></li>
+<li><a href="#webui">Web interface</a></li>
+<li><a href="#api">Server API</a></li>
+<li><a href="#fehlersuche">Troubleshooting</a></li>
+<li><a href="#bauen">Building from source</a></li>
+<li><a href="#lizenz">License, author, versions</a></li>
+</ol>
+</div>
+
+<h2 id="voraussetzungen">1. Requirements</h2>
+
+<table>
+<tr><th>What</th><th>For</th></tr>
+<tr><td>AmigaOS 3.x, 68020 or better</td><td>all Amiga programs (no FPU needed)</td></tr>
+<tr><td>TCP/IP stack with <code>bsdsocket.library</code> (e.g. Roadshow, AmiTCP, Miami)</td><td><code>clone</code>/<code>push</code>/<code>pull</code> in <code>amivcs</code> and <code>amivcs-gui</code></td></tr>
+<tr><td>AmiSSL 6.2 or newer (<code>amisslmaster.library</code>)</td><td>as above – all connections use HTTPS</td></tr>
+<tr><td>MUI 3.8 or newer (<code>muimaster.library</code> ≥ 19)</td><td>only <code>amivcs-gui</code> on the Amiga</td></tr>
+<tr><td>Intuition/GadTools (in the operating system)</td><td><code>AmiVCSConfig</code></td></tr>
+<tr><td>optional: <code>codesets.library</code> version&nbsp;6 or later (Aminet <code>util/libs/codesets</code>)</td><td>umlauts in file names, author and commit text with character sets other than ISO-8859-1 (without it, ISO-8859-1 is assumed). In the repository everything is stored in UTF-8, so that the Amiga and the PC see the same names.</td></tr>
+<tr><td>PC: libcurl; for the interface Qt 6</td><td><code>amivcs</code> and <code>amivcs-gui</code> respectively on macOS/Linux/Windows</td></tr>
+</table>
+
+<div class="callout"><strong>Local without a network – like git</strong><br>
+<code>amivcs</code> and <code>amivcs-gui</code> only open the network and AmiSSL
+on <code>clone</code>, <code>push</code> or <code>pull</code>; everything
+else works without a TCP/IP stack. If something is missing then,
+<code>amivcs-gui</code> reports the cause in a requester (e.g.
+<code>cannot open bsdsocket.library</code>) and stays open.</div>
+
+<p>Stack: all Amiga programs request 64&nbsp;KB of stack themselves; the
+vbcc startup code allocates a larger stack when needed. A prior
+<code>Stack</code> command is not necessary.</p>
+
+<h2 id="installation">2. Installing on the Amiga</h2>
+
+<p>The archive <code>AmiVCS.lha</code> (Aminet, <code>dev/misc</code>) contains the drawer
+<code>AmiVCS</code>:</p>
+
+<pre>AmiVCS/
+  Install-AmiVCS     installation script (Commodore Installer)
+  Install-AmiVCS.shell  the same as a shell script
+  Uninstall-AmiVCS   uninstall script
+  ReadMe             short description
+  LICENSE            license text (GPLv3)
+  THIRD-PARTY-NOTICES  license of the third-party component Parson (MIT)
+  C/                 amivcs, amivcs-gui, AmiVCSConfig
+  Docs/              AmiVCS.guide
+  Examples/          config.example</pre>
+
+<p>Unpack the archive, e.g. <code>lha x AmiVCS.lha RAM:</code>.</p>
+<p>All parts have Workbench icons. To install, double-click the icon
+<strong>Install-AmiVCS</strong> in the drawer. It starts the
+Commodore Installer (on AmigaOS&nbsp;3.2 in <code>SYS:System</code>; on
+older systems copy it from the Install disk to <code>C:</code>).
+Without the Installer, the same is available as a shell script:</p>
+<pre>CD RAM:AmiVCS
+Execute Install-AmiVCS.shell</pre>
+
+<p>If you start the Installer from the Shell, first change into the drawer with <code>CD</code>: the script looks for its files relative to the current directory. From any other directory it aborts with a message.</p>
+
+<p><strong>Updating:</strong> A newer version is installed the same way –
+unpack the archive, start the Installer again. For each program it compares
+the installed version with the one in the archive. As Novice or Average
+user it replaces equal and older versions; a <em>newer</em>
+installed version is left in place and listed at the end. In
+Expert mode it shows both versions for every program that is already installed
+and asks. Existing icons (with your own tooltypes and positions) are
+preserved. The shell variant only asks if an installed program
+is newer than the one in the archive.</p>
+
+<p>The script asks which parts should be installed (in the Installer via
+a selection list, in the shell script with <code>y</code> or <code>n</code>): <code>amivcs</code> and <code>amivcs-gui</code> to
+<code>C:</code>, <code>AmiVCSConfig</code> to <code>SYS:Prefs/</code>
+(an old <code>AMIVCSPrefs</code> is removed in the process),
+the AmigaGuide manual to <code>HELP:</code> (only if the assign
+exists). It warns if <code>muimaster.library</code> or
+<code>amisslmaster.library</code> are missing from <code>LIBS:</code>, and offers
+at the end to start <code>AmiVCSConfig</code> if there is no
+<code>ENVARC:AmiVCS/config</code> yet (name and e-mail for the commits). Existing configurations are
+never overwritten. No DOS driver is installed and nothing is
+mounted – AmiVCS contains no handler.</p>
+
+<h3>Manual installation</h3>
+<table>
+<tr><th>File from the drawer</th><th>Destination</th></tr>
+<tr><td><code>C/amivcs</code></td><td><code>C:</code></td></tr>
+<tr><td><code>C/amivcs-gui</code></td><td><code>C:</code> (or any drawer)</td></tr>
+<tr><td><code>C/AmiVCSConfig</code></td><td><code>SYS:Prefs/</code></td></tr>
+<tr><td><code>Docs/AmiVCS.guide</code></td><td><code>HELP:</code> (or anywhere)</td></tr>
+<tr><td><code>Examples/config.example</code></td><td>template for <code>ENVARC:AmiVCS/config</code></td></tr>
+</table>
+
+<p>No icons are supplied. <code>AmiVCSConfig</code> is started
+from the Shell with <code>SYS:Prefs/AmiVCSConfig [&lt;repository&gt;]</code>; on the Workbench
+it is only visible if “Alle Dateien anzeigen” (Show all files)
+is switched on in the window. For <code>amivcs-gui</code> a project icon can be
+created; it understands the tooltypes
+<code>REPO=&lt;pfad&gt;</code> (path) and <code>DEBUG</code>.</p>
+
+<h3>Uninstalling</h3>
+<p><code>Execute Uninstall-AmiVCS</code> from the drawer deletes
+<code>C:amivcs</code>, <code>C:amivcs-gui</code>,
+<code>SYS:Prefs/AmiVCSConfig</code> and <code>HELP:AmiVCS.guide</code> and
+asks whether the settings <code>ENV:AmiVCS</code> and
+<code>ENVARC:AmiVCS</code> should be removed as well. Your repositories
+remain untouched.</p>
+
+<h2 id="installation-pc">3. Installing on the PC</h2>
+
+<p>On macOS, Linux and Windows the programs are built from source
+(<a href="#bauen">chapter 19</a>) and installed:</p>
+
+<pre>make pc                 # bin/pc/amivcs
+make qt                 # bin/pc/amivcs-gui
+sudo make install       # to /usr/local/bin (PREFIX=..., DESTDIR=... possible)</pre>
+
+<h2 id="konfiguration">4. Configuration</h2>
+
+<p>As with git, there are two levels: global defaults for all
+repositories and the settings of one repository. Both are
+simple text files, one setting per line as
+<code>schlüssel=wert</code> (key=value); lines starting with <code>#</code> are
+comments. These are separate files, <strong>not</strong>
+<code>amicloud.cfg</code>.</p>
+
+<h3>Global defaults</h3>
+
+<table>
+<tr><th>System</th><th>File</th></tr>
+<tr><td>Amiga</td><td><code>ENV:AmiVCS/config</code> (active), <code>ENVARC:AmiVCS/config</code> (permanent)</td></tr>
+<tr><td>macOS/Linux</td><td><code>~/.amivcsconfig</code></td></tr>
+<tr><td>Windows</td><td><code>%USERPROFILE%\.amivcsconfig</code></td></tr>
+</table>
+
+<pre>name=Vorname Nachname
+email=name@example.org
+#verify_ssl=1
+#timeout=120</pre>
+
+<table>
+<tr><th>Key</th><th>Meaning</th></tr>
+<tr><td><code>name</code></td><td>author of your commits (like <code>user.name</code> in git). Without a name <code>amivcs commit</code> refuses; the graphical interfaces ask for it once</td></tr>
+<tr><td><code>email</code></td><td>the author's e-mail; the author appears as <code>Name &lt;email&gt;</code></td></tr>
+<tr><td><code>verify_ssl</code></td><td><code>1</code> = verify the certificate (default), <code>0</code> = do not verify, for testing only</td></tr>
+<tr><td><code>timeout</code></td><td>network timeout in seconds (default 120): how long a connection may stay without any data flow at all. The duration of <code>clone</code>, <code>push</code> or <code>pull</code> is never limited.</td></tr>
+</table>
+
+<h3>Per repository: .amivcs/config</h3>
+
+<pre>remote=https://amivcs.example.com/meinprojekt
+user=bob
+pass=geheim</pre>
+
+<table>
+<tr><th>Key</th><th>Meaning</th></tr>
+<tr><td><code>remote</code></td><td>remote URL as in git: everything before the last <code>/</code> is the server (<code>api.php</code> lives there), after it the name of the repository on the server. Each repository can point to a different server. On the Amiga only <code>https://</code></td></tr>
+<tr><td><code>user</code></td><td>user name on this server</td></tr>
+<tr><td><code>pass</code></td><td>password – <strong>only</strong> if “Passwort merken” (remember password) was chosen at login, in plain text. Best use an app password from the web interface</td></tr>
+<tr><td><code>name</code>, <code>email</code></td><td>author for this repository only (if missing, the global default applies)</td></tr>
+</table>
+
+<p>Purely locally, AmiVCS only needs a name. <code>clone</code> and
+<code>push &lt;url&gt;</code> remember the remote URL; if
+user or password are missing or the server reports “wrong password”,
+<code>amivcs</code> (in the Shell window, the password without echo),
+<code>amivcs-gui</code> and AmigaIDE ask for them and offer to remember the
+password. All values can also be set and read with
+<code>amivcs config</code> and <code>amivcs remote</code>
+(<a href="#remote">chapter 8</a>); the author for a single invocation
+is changed with <code>amivcs --author "Ronny" commit -a -m "Text"</code>.</p>
+
+<p>Up to version 0.9 there was instead a single
+<code>amivcs.cfg</code> with <code>server=</code>, <code>user=</code>
+and <code>pass=</code>; it is no longer read. For an already
+existing repository, running
+<code>amivcs remote https://server/name</code> once is enough.</p>
+
+<h2 id="prefs">5. AmiVCSConfig <span class="platform-tag">Amiga</span></h2>
+
+<p>Settings in the style of the Workbench preferences editors, invoked as
+<code>SYS:Prefs/AmiVCSConfig [&lt;repository&gt;]</code>. The
+repository is the argument, the tooltype <code>REPO=</code> of the icon
+or the current directory; <code>amivcs-gui</code>
+(<em>Repository &gt; Settings...</em>) and AmigaIDE start it with
+the opened repository.</p>
+
+<table>
+<tr><th>Section</th><th>Fields</th></tr>
+<tr><td>Defaults for all repositories</td><td><em>Name</em>, <em>E-Mail</em></td></tr>
+<tr><td>Repository</td><td><em>Remote-URL</em>, <em>Benutzer (Server)</em> (user on the server), <em>Name</em> and <em>E-Mail</em> for this repository only (empty = default), <em>Passwort vergessen</em> (forget password; only if one is remembered)</td></tr>
+</table>
+
+<p><em>Speichern</em> (Save) writes <code>ENV:</code> and
+<code>ENVARC:AmiVCS/config</code> as well as the repository's
+<code>.amivcs/config</code>, <em>Abbrechen</em> (Cancel) writes nothing. There is no
+longer a “Benutzen” (Use) button. The window position is remembered.</p>
+
+<h2 id="cli">6. amivcs – usage and options <span class="platform-tag">Amiga + PC</span></h2>
+
+<pre>amivcs [--author &lt;name&gt;] &lt;befehl&gt; [argumente]</pre>
+
+<p>(<code>&lt;befehl&gt;</code> = command, <code>[argumente]</code> = arguments)</p>
+
+<table>
+<tr><th>Option (before the command)</th><th>Meaning</th></tr>
+<tr><td><code>--author &lt;name&gt;</code></td><td>commit author for this invocation</td></tr>
+<tr><td><code>--args-from &lt;datei&gt;</code></td><td>further arguments from a file, one per line (paths, branch names); <code>\</code>, tab and line break as <code>\\</code>, <code>\t</code>, <code>\n</code>. Saves quoting on the AmigaDOS command line</td></tr>
+<tr><td><code>--porcelain-out &lt;datei&gt;</code></td><td>additionally write the result in machine-readable form to a file, for programs such as AmigaIDE (see below)</td></tr>
+</table>
+
+<div class="callout"><strong>Always invoke in the root directory</strong><br>
+<code>amivcs</code> must be invoked in the root directory of the repository (where
+<code>.amivcs</code> is). Unlike Git, it does not search
+in parent directories. Exceptions: <code>init</code>
+and <code>clone</code>. Paths for <code>add</code>/<code>unstage</code>
+are relative to the repository, e.g. <code>src/main.c</code>.</div>
+
+<p>Without a command or with an unknown command, <code>amivcs</code> shows a short
+help text. Return code 0 on success, otherwise non-zero.</p>
+
+<h2 id="lokal">7. amivcs – local commands</h2>
+
+<table>
+<tr><th>Command</th><th>Effect</th></tr>
+<tr><td><code>init</code></td><td>new repository in the current directory: <code>.amivcs</code>, branch <code>main</code> (still without a commit), <code>.amivcsignore</code> with default patterns (if there is none yet)</td></tr>
+<tr><td><code>status</code></td><td>“Changes to be committed” (staged) and “Changes not staged for commit”, each with new/modified/deleted; during a merge with conflicts preceded by “Merging '&lt;branch&gt;'” and “Unmerged paths”</td></tr>
+<tr><td><code>add &lt;pfad&gt;…</code></td><td>stage files or directories (recursively); a path named explicitly is staged even if it matches an ignore pattern. A deleted file (or a directory with deleted files) stages the deletion</td></tr>
+<tr><td><code>add -A</code></td><td>stage all changes (new, modified, deleted); <code>add .</code> means the same</td></tr>
+<tr><td><code>unstage &lt;pfad&gt;…</code></td><td>unstage: the entry returns to the state of the last commit (for new files it is dropped); the file stays unchanged. <code>remove</code> is the old name for this</td></tr>
+<tr><td><code>commit -m &lt;text&gt; [-a]</code></td><td>save what is staged as a commit; <code>-a</code>/<code>--all</code> stages everything first. Without <code>add</code> and without <code>-a</code> there is nothing to commit. If the commit concludes a merge with conflicts, it gets both parents; <code>-m</code> may then be omitted (“Merge branch '…'”)</td></tr>
+<tr><td><code>commit -F &lt;datei&gt; [-a]</code></td><td>as above, the message is in the file (may also be multi-line)</td></tr>
+<tr><td><code>log [--all] [-n N]</code></td><td>history of the current branch (ID, author, date in UTC, message); for merges follows only the first parent. <code>--all</code> and <code>-n</code> work with <code>--porcelain-out</code></td></tr>
+<tr><td><code>branch</code></td><td>all branches, the current one marked with <code>*</code></td></tr>
+<tr><td><code>branch &lt;name&gt;</code></td><td>create a new branch on the current commit (without switching); only possible after the first commit. Umlauts and characters like <code>&amp; + #</code> are allowed, but not spaces, <code>~ ^ : ? * [ \</code> and <code>..</code>; the name must not begin with <code>/ - .</code>, must not end with <code>/ .</code> or <code>.lock</code>, and may be at most 100 bytes long (as on the server)</td></tr>
+<tr><td><code>switch &lt;branch&gt;</code></td><td>switch branch and update the working directory; refused if there are staged or uncommitted changes to versioned files. Unversioned files remain untouched; if one of them is where the target branch would write a file, the command refuses before anything is written</td></tr>
+<tr><td><code>checkout</code></td><td>bring versioned files to the state of the current commit (e.g. to restore files deleted by accident); refused if there are uncommitted changes</td></tr>
+<tr><td><code>merge &lt;branch&gt;</code></td><td>merge: “Already up to date”, “Fast-forward” or 3-way merge with a merge commit. Text files are merged line by line – changes in different places of the same file are not a conflict. For conflicts see <a href="#konflikte">chapter 12</a></td></tr>
+<tr><td><code>merge --abort</code></td><td>abort a merge with conflicts: everything the merge wrote or deleted returns to its previous state (including your changes to conflicting files); files not under version control remain untouched</td></tr>
+<tr><td><code>resolve --ours|--theirs &lt;pfad&gt;…</code></td><td>resolve a conflict by taking the whole file from your own side or from the other side and staging it</td></tr>
+<tr><td><code>diff [&lt;pfad&gt;…]</code></td><td>line by line, what has changed in the working directory compared to what is staged (unified format). Files that were never staged only if they are named; binary files and files over 512&nbsp;KB are only listed by name</td></tr>
+<tr><td><code>diff --staged [&lt;rev&gt;] [&lt;pfad&gt;…]</code></td><td>what the next commit changes compared to <code>HEAD</code> (or <code>&lt;rev&gt;</code>)</td></tr>
+<tr><td><code>diff &lt;rev&gt; [&lt;rev&gt;] [-- &lt;pfad&gt;…]</code></td><td>difference between a commit and the working directory, or between two commits</td></tr>
+<tr><td><code>show [&lt;rev&gt;]</code></td><td>commit (default <code>HEAD</code>) with message and its changes compared to the first parent. <code>&lt;rev&gt;</code>: <code>HEAD</code>, branch name, commit ID or its unique beginning (4 characters or more), each also with <code>^</code> or <code>~N</code> (e.g. <code>HEAD~2</code>)</td></tr>
+<tr><td><code>gc</code></td><td>pack loose objects into a pack file (“packed N object(s)”)</td></tr>
+<tr><td><code>cat-file &lt;oid&gt;</code></td><td>type and size of an object (debugging; 32-digit hex ID)</td></tr>
+<tr><td><code>version</code></td><td>print the version</td></tr>
+</table>
+
+<p>Modifying commands create <code>.amivcs/lock</code> for their duration.
+If another program is already running (e.g. AmigaIDE or a second
+<code>amivcs</code>), <code>amivcs</code> says so and changes nothing.
+If the file is left behind after a crash, you can delete it.</p>
+
+<p><strong>Output for programs</strong> (<code>--porcelain-out</code>):
+one line per record, fields separated by tab, text in the local
+character set, <code>\</code>/tab/line break escaped as with
+<code>--args-from</code>. Records: <code>format 1</code>,
+<code>branch &lt;name&gt;</code> or <code>detached &lt;id&gt;</code>,
+<code>change S|U N|M|D &lt;pfad&gt;</code>, <code>ref *|- &lt;name&gt;</code>,
+<code>commit &lt;id&gt; &lt;eltern&gt; &lt;zeit&gt; &lt;autor&gt;
+&lt;refs&gt; &lt;nachricht&gt;</code> (parents, time, author, refs, message; time in UTC seconds, lists separated by
+commas), <code>committed &lt;id&gt;</code>, <code>msg info|warn|error
+&lt;text&gt;</code>, <code>progress &lt;fertig&gt; &lt;gesamt&gt;
+&lt;was&gt;</code> (done, total, what), <code>auth-required &lt;url&gt; &lt;benutzer&gt;</code>
+(user or password missing or rejected), for
+<code>status</code> during a merge <code>merging &lt;label&gt;
+&lt;id&gt; &lt;offen&gt;</code> (open) and per conflict <code>conflict U|R
+&lt;art&gt; &lt;pfad&gt; 0|1</code> (kind: content, binary, add-add,
+modify-delete, delete-modify; 1 = <code>.theirs</code> lies next to it),
+for <code>diff</code>/<code>show</code> <code>file N|M|D &lt;pfad&gt;
+&lt;alt-id&gt; &lt;neu-id&gt; 0|1</code> (old ID, new ID; 1 = binary),
+<code>hunk &lt;a&gt; &lt;anzahl&gt; &lt;b&gt; &lt;anzahl&gt;</code> (count) and
+<code>line &lt;space|+|-&gt; &lt;text&gt; 0|1</code> (0 = no
+line ending at end of file), and always last
+<code>end &lt;rückgabewert&gt;</code> (return code). Modifying commands append the new
+status. A program never passes credentials on the
+command line, but via <code>--args-from</code> as
+<code>--user</code>, <code>--password</code> and
+<code>--remember-password</code>.</p>
+
+<h2 id="remote">8. amivcs – server commands</h2>
+
+<p>These need a remote URL such as
+<code>https://amivcs.example.com/projekt</code> (on the Amiga also a
+TCP/IP stack and AmiSSL). <code>amivcs</code> asks for user and password
+in the Shell window if they are missing or the server
+rejects them – the password without echo, then “merken? (j/n)” (remember? (y/n)).
+Progress is shown continuously.</p>
+
+<table>
+<tr><th>Command</th><th>Effect</th></tr>
+<tr><td><code>clone &lt;url&gt; [verz]</code></td><td>fetches the server repository into a new directory (<code>[verz]</code>; default: name from the URL, as in git), creates all branches, checks out <code>main</code> (otherwise the first branch) and remembers URL and user in <code>.amivcs/config</code>. An interrupted <code>clone</code> is resumed with the same invocation.</td></tr>
+<tr><td><code>push [&lt;url&gt;]</code></td><td>uploads the current branch (only missing objects, then the branch pointer). With <code>&lt;url&gt;</code> this address is used and remembered as the remote; without it the remembered one applies. If the repository does not exist on the server yet, <code>push</code> creates it – even if the URL was set beforehand with <code>amivcs remote</code> or AmiVCSConfig</td></tr>
+<tr><td><code>pull [&lt;url&gt;] [&lt;branch&gt;]</code></td><td>fetches the branch (default: the one with the same name as the current one) and merges it like <code>merge</code> (for conflicts see <a href="#konflikte">chapter 12</a>)</td></tr>
+<tr><td><code>remote [&lt;url&gt;]</code></td><td>shows or sets the remote URL of this repository</td></tr>
+<tr><td><code>config</code></td><td>shows all values (global and this repository; a remembered password is masked)</td></tr>
+<tr><td><code>config [--global] &lt;schlüssel&gt; [&lt;wert&gt;]</code></td><td>reads or sets a value (key, value): <code>name</code>, <code>email</code> (with <code>--global</code> the default, otherwise only this repository), <code>remote</code>, <code>user</code>, <code>pass</code> (repository only); globally also <code>verify_ssl</code>, <code>timeout</code></td></tr>
+<tr><td><code>config [--global] --unset &lt;schlüssel&gt;</code></td><td>removes a value; <code>config --unset pass</code> forgets the remembered password</td></tr>
+</table>
+
+<p>Over a slow or unreliable line (modem): if a
+single request fails because of the connection, <code>amivcs</code> retries it up
+to two times. <kbd>Ctrl-C</kbd> aborts <code>clone</code>,
+<code>push</code> and <code>pull</code>; <code>pull</code> and
+<code>push</code> can then simply be repeated, <code>clone</code>
+resumes.</p>
+
+<p>Repository names (the last part of the URL): letters, digits,
+<code>_</code>, <code>.</code>, <code>-</code>, at most 128 characters. Each user only sees their
+own repositories.</p>
+
+<div class="callout"><strong>push never overwrites other people's commits</strong><br>
+If someone pushed before you, <code>push</code> refuses:
+<code>rejected -- the server has commits you don't have; pull and merge
+first</code>. Then <code>amivcs pull</code>, resolve conflicts if necessary, and
+<code>amivcs push</code> again. The server itself only checks via
+compare-and-swap whether the branch has changed in the meantime.</div>
+
+<pre># Amiga
+amivcs config --global name "Ronny"
+amivcs init
+amivcs commit -a -m "Start"
+amivcs push https://amivcs.example.com/projekt-x   # creates projekt-x
+
+# PC
+amivcs clone https://amivcs.example.com/projekt-x
+cd projekt-x
+amivcs commit -a -m "Vom PC"
+amivcs push
+
+# Amiga
+amivcs pull</pre>
+
+<h2 id="gui-mui">9. amivcs-gui (MUI) <span class="platform-tag">Amiga</span></h2>
+
+<pre>amivcs-gui [-v] [&lt;pfad&gt;]</pre>
+
+<p><code>&lt;pfad&gt;</code> is the repository (path) to open (default:
+current directory), <code>-v</code> prints error messages in the
+Shell window. From the Workbench, the tooltypes
+<code>REPO=&lt;pfad&gt;</code> and <code>DEBUG</code> serve these purposes. If
+the directory is not a repository yet, <code>amivcs-gui</code> offers
+to create one (also: menu <em>Repository &gt; Init Repository
+Here</em>).</p>
+
+<p>The window is laid out like “git gui”:</p>
+
+<ul>
+<li>At the top the current branch and the repository path.</li>
+<li>Tab <em>Changes</em>: on the left <em>Unstaged Changes</em> (with
+<em>Stage selected</em>, <em>Stage all</em>) and below it <em>Staged
+Changes (Will Commit)</em> (with <em>Unstage selected</em>); on the right,
+what has changed in the clicked file, line by line
+(<code>+</code> added, bold <code>-</code> removed,
+<code>@@</code> line numbers). Double-clicking a file stages or unstages
+it; multiple selection with the Shift key. While staging, unstaging,
+during “Rescan” and commit with “-a”, a “Working...” window shows the file being processed and
+the progress (“Staging C/Type (101 of 471)”); “Cancel” stops after the current file,
+whatever is already staged stays staged.</li>
+<li>Below that on the left the buttons <em>Rescan</em>, <em>Commit</em>,
+<em>Push</em>, <em>Pull</em>, on the right the field <em>Commit message:</em>
+(multi-line if TextEditor.mcc is installed, otherwise single-line) and
+the checkbox <em>Stage all changed files before commit (-a)</em>. Without
+a message or without staged files, <em>Commit</em> says what is missing,
+and puts the cursor into the message field.</li>
+<li>Tab <em>History</em>: history of all branches with the columns
+Graph, OID, Author, Date, Message; the graph consists of characters
+(<code>| * </code>, <code>|/ </code>), branch names appear in square
+brackets before the message. Below it <em>New Branch…</em>,
+<em>Switch…</em>, <em>Merge…</em>, <em>Clone…</em>. Below the history
+the changes of the clicked commit are shown.</li>
+<li>During a merge with conflicts: at the top a notice with the button
+<em>Abort Merge</em>, on the left above the changes the list
+<em>Conflicts</em> with <em>Take ours</em>, <em>Take theirs</em> and
+<em>Mark resolved</em>. Clicking a conflict shows the file with
+its conflict markers. <em>Commit</em> stays disabled until all
+conflicts are resolved; the message may then be left empty.</li>
+<li>Menus: <em>Project</em> (About…, Quit), <em>Repository</em> (Init
+Repository Here, Refresh, Settings…, New Branch…, Switch Branch…, Merge
+Branch…, Abort Merge),
+<em>Remote</em> (Clone…, Push, Pull).</li>
+</ul>
+
+<p>Switch and Merge first display the existing branches, then
+the name is typed in. The header shows the repository's remote URL.</p>
+
+<ul>
+<li><em>Clone…</em> asks for the remote URL
+(<code>https://server/name</code>) and the local directory.</li>
+<li><em>Push</em> without a remembered remote URL asks for it and creates the
+repository on the server if necessary – this is how a repository freshly
+created with <code>init</code> gets linked.</li>
+<li>If the password is missing or the server rejects the login, the
+“Login” window appears (user, password, <em>Remember password</em>);
+it is remembered in the repository's <code>.amivcs/config</code>.</li>
+<li>If there is no name yet at the first commit, the program asks
+for name and e-mail and saves them as the global default.</li>
+<li><em>Repository &gt; Settings…</em> starts
+<a href="#prefs">AmiVCSConfig</a> for the opened repository; afterwards
+<em>Refresh</em>.</li>
+</ul>
+
+<p>During the transfer a “Working...” window with a
+cancel button appears. All windows remember their position.</p>
+
+<h2 id="gui-qt">10. amivcs-gui (Qt) <span class="platform-tag">PC</span></h2>
+
+<pre>amivcs-gui [&lt;pfad&gt;]      # also --help, --version</pre>
+
+<p>The same interface for macOS, Linux and Windows, likewise laid out like
+“git gui” (tab <em>Changes</em> with lists, file preview,
+buttons and message field; tab <em>History</em>); global
+defaults in <code>~/.amivcsconfig</code>. The splitters can be moved.
+Differences from the MUI version:</p>
+<ul>
+<li>Switch/Merge offer the branches in a selection list.</li>
+<li>Clone asks for the remote URL and chooses the parent directory
+via a file dialog (the clone gets the name from the URL).</li>
+<li>The commit graph is drawn graphically; diffs have colored
+backgrounds, conflict markers are highlighted.</li>
+<li>During a merge the message field already contains “Merge branch
+'…'”.</li>
+<li>Menus <em>Repository</em>, <em>Remote</em>, <em>Help</em>; Refresh
+additionally in the toolbar.</li>
+<li><em>Repository &gt; Settings…</em> opens a separate dialog
+“AMIVCS Settings”: remote URL, user, forget password, name and
+e-mail for this repository as well as the global defaults.</li>
+</ul>
+
+<h2 id="workflow">11. Typical workflow</h2>
+
+<pre># alone and purely locally
+cd meinprojekt
+amivcs init
+amivcs commit -a -m "Erster Stand"
+amivcs branch experiment
+amivcs switch experiment
+# ... change files ...
+amivcs status
+amivcs add -A
+amivcs commit -m "Experiment"
+amivcs switch main
+amivcs merge experiment
+amivcs log
+
+# with a server: link once, afterwards just pull/push
+amivcs push https://amivcs.example.com/meinprojekt
+amivcs pull
+amivcs push
+
+# on a second computer
+amivcs clone https://amivcs.example.com/meinprojekt
+
+# clean up now and then
+amivcs gc</pre>
+
+<h2 id="konflikte">12. Resolving conflicts</h2>
+
+<p><code>merge</code> and <code>pull</code> merge text files
+line by line. A conflict only arises where both sides changed
+the same lines differently, where a binary file (or
+a file over 512&nbsp;KB) was changed on both sides, or where
+one side changed a file and the other deleted it. AmiVCS
+<strong>never</strong> resolves conflicts automatically:</p>
+<ul>
+<li><strong>No</strong> commit is created yet. The merge stays
+open until you conclude it with <code>commit</code> or cancel it with
+<code>merge --abort</code>.</li>
+<li>Text files contain conflict markers as in git (see below).</li>
+<li>For binary files, the file keeps your content; the other
+side's version is placed next to it as <code>&lt;pfad&gt;.theirs</code>.</li>
+<li>Modified versus deleted: the modified version is kept.</li>
+<li>Conflict-free changes from the other side are already staged;
+<code>amivcs status</code> lists the open conflicts under
+“Unmerged paths”.</li>
+</ul>
+
+<pre>&lt;&lt;&lt;&lt;&lt;&lt;&lt; ours (main)
+your lines
+=======
+the other side's lines
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; theirs (feature)</pre>
+
+<p>How to continue:</p>
+<pre>; 1. edit each conflicting file (resolve the blocks, remove the markers)
+;    or take one side completely:
+amivcs resolve --ours datei      ; your own version
+amivcs resolve --theirs datei    ; the other side's
+; 2. stage the edited files - this marks them as resolved
+amivcs add datei
+; 3. conclude - the commit gets both parents
+amivcs commit
+; 4. if needed, amivcs push</pre>
+
+<p>A later <code>merge</code>/<code>pull</code> of the same branch
+knows this state and does not bring up the conflicts again.
+<code>amivcs merge --abort</code> restores the state before the merge
+(your changes to conflicting files are lost in the process).</p>
+
+<div class="callout"><strong>As long as a merge is open</strong><br>
+<code>merge</code>, <code>pull</code>, <code>switch</code> and
+<code>checkout</code> refuse to work, and <code>commit</code> refuses
+as long as a conflict is not resolved (“unresolved conflict(s)”). In
+amivcs-gui and AmigaIDE there is the conflict list with “Take
+ours/theirs”, “Mark resolved” and “Abort Merge” for this.</div>
+
+<p>Merge commits carry your name (<code>amivcs config</code>) and the
+message <code>Merge branch '&lt;name&gt;'</code>. <code>merge</code>,
+<code>pull</code>, <code>switch</code> and <code>checkout</code>
+also refuse to work as long as there are uncommitted
+changes.</p>
+
+<h2 id="ignore">13. .amivcsignore</h2>
+
+<p>The file in the root directory lists what should not be
+versioned. <code>amivcs init</code> creates it like this:</p>
+<pre># AMIVCS default ignore patterns
+.amivcs/
+#?.o
+#?.lib
+bin/
+obj/</pre>
+<ul>
+<li>One line = one pattern; <code>#</code> at the start of a line is a
+comment – except for <code>#?</code>, the AmigaDOS wildcard.</li>
+<li>Wildcards: <code>*</code>/<code>?</code> and <code>#?</code>/<code>?</code>
+on all platforms; on the Amiga additionally the full
+AmigaDOS pattern language.</li>
+<li><code>/</code> at the end: directories only.</li>
+<li>Without <code>/</code> in the pattern: applies to the file name at every
+level (<code>bin/</code> matches every directory named bin).</li>
+<li>With <code>/</code> in the pattern (<code>/build</code>,
+<code>docs/*.log</code>, <code>**/tmp/</code>): anchored at the root,
+level by level; <code>*</code> never crosses <code>/</code>, a
+segment <code>**</code> stands for any number of levels (including zero).</li>
+<li><code>.amivcs</code> is always ignored.</li>
+</ul>
+<p><code>status</code>, <code>commit</code>, <code>checkout</code> and
+a recursive <code>add &lt;verzeichnis&gt;</code> respect the patterns;
+a path named explicitly is staged anyway. When
+switching branches, ignored files are left in place.</p>
+
+<h2 id="modell">14. Object model and limits</h2>
+
+<p>Objects are encoded in a compact binary format, without floating-point numbers
+(timestamps are whole seconds in UTC) and without compression.</p>
+<table>
+<tr><th>Object</th><th>Content</th></tr>
+<tr><td>Blob</td><td>raw file bytes; OID = MD5 of the content (32 hex characters), identical content is stored only once</td></tr>
+<tr><td>Tree</td><td>one directory level: sorted list of name, type, OID</td></tr>
+<tr><td>Commit</td><td>tree OID, 0–2 parents, timestamp, author, message</td></tr>
+<tr><td>Branch</td><td>name + commit OID; all branches in <em>one</em> file <code>packed-refs</code> (saves directory entries on FFS)</td></tr>
+</table>
+
+<pre>.amivcs/
+  HEAD               current branch
+  packed-refs        all branches
+  index              staged changes (the OID of a tree)
+  config             remote URL, user, password if any, name/e-mail
+  objects/&lt;2&gt;/&lt;30&gt;   loose objects
+  objects/pack/      pack files from "amivcs gc"</pre>
+
+<p>Deliberate limits of version 1:</p>
+<ul>
+<li>Staging only whole files; line-by-line merging only
+for text files up to 512&nbsp;KB, binary files as a whole.</li>
+<li><code>amivcs log</code> shows only the first-parent line.</li>
+<li>No search upward in parent directories.</li>
+<li>No rebase, cherry-pick, stash, reflog, no tags, no signed
+commits.</li>
+<li>On the server each repository belongs to exactly one user, no
+team repositories; others can view public repositories only in the
+browser.</li>
+<li>Largest file = the server's <code>AMIVCS_MAX_UPLOAD</code> (default
+100&nbsp;MB).</li>
+</ul>
+
+<h3 id="dateinamen">Long file names (FFS: 30 characters)</h3>
+<p>The classic Amiga file system (FFS and OFS) stores at most <strong>30&nbsp;characters</strong> per file or folder name. It truncates longer names without warning – when creating and when opening. Two files with the same beginning thus end up in the same file, and the extension is lost. An icon needs five more characters (<code>.info</code>): a file with an icon should have at most 25&nbsp;characters on FFS.</p>
+<p><strong>Amiga mode on commit:</strong> Without further settings, <code>commit</code> does not accept new names that an Amiga with FFS cannot store: more than 30&nbsp;characters, a <code>:</code> or two names that differ only in upper/lower case. This also applies on the PC. Names already committed remain untouched. If a project is never checked out on FFS, this can be lifted:</p>
+<pre>amivcs config longnames on
+amivcs add .amivcsproject
+amivcs commit -m "Lange Dateinamen erlaubt"</pre>
+<p>The setting is stored in the file <code>.amivcsproject</code> in the repository and therefore applies to every copy. AmiVCSConfig and the Qt program (<em>Repository → Settings</em>) have a checkbox for it; AmigaIDE uses the same file.</p>
+<p><strong>Checking out on FFS:</strong> <code>clone</code>, <code>switch</code>, <code>pull</code> and <code>merge</code> check beforehand whether every name fits on the volume. If one does not fit, the command aborts and changes nothing; the message names the file. In a conflict, the other side's copy is normally called <code>&lt;Name&gt;.theirs</code>; if that would be too long, the name before it is shortened, the extension <code>.theirs</code> is kept.</p>
+<p><strong>Long names on the Amiga:</strong> As of AmigaOS&nbsp;3.2, FFS supports long names (up to 107&nbsp;characters) if the partition is formatted with the file system type <code>DOS\7</code> (or <code>DOS\6</code>). SFS and PFS3 support long names as well. The programs detect this themselves and then use the full length.</p>
+
+<h2 id="server">15. Setting up the server</h2>
+
+<p>The server is included in the archive as the drawer <code>Server</code> and runs on an ordinary
+web server: PHP ≥ 7.4 with <code>pdo_mysql</code> and <code>mbstring</code>, MariaDB or MySQL,
+HTTPS certificate. It belongs in the root of a vHost of its own
+(<code>web.php</code> redirects to <code>/web.php</code>). The
+detailed step-by-step instructions are in
+<code>INSTALL.md</code> in the server package; short version for
+AlmaLinux/RHEL with Apache:</p>
+
+<pre># vHost amivcs.example.com with DocumentRoot /var/www/amivcs,
+# AllowOverride All; then HTTPS:
+sudo certbot --apache -d amivcs.example.com
+
+sudo mkdir -p /var/www/amivcs /var/amivcs-storage
+sudo cp -r server/. /var/www/amivcs/          # incl. .htaccess
+sudo cp /var/www/amivcs/config.php.example /var/www/amivcs/config.php
+sudo nano /var/www/amivcs/config.php
+sudo chown -R apache:apache /var/www/amivcs /var/amivcs-storage
+sudo chmod 750 /var/amivcs-storage
+
+sudo mysql &lt; /var/www/amivcs/sql/schema.sql
+sudo mysql -e "CREATE USER 'amivcs'@'localhost' IDENTIFIED BY 'geheim';
+  GRANT SELECT, INSERT, UPDATE, DELETE ON amivcs.* TO 'amivcs'@'localhost';"
+
+cd /var/www/amivcs
+sudo -u apache php bin/amivcs-admin.php user:add --admin bob
+
+sudo systemctl reload httpd
+curl -u bob:geheim "https://amivcs.example.com/api.php?action=status"
+# -&gt; {"status":"ok","version":"0.1"}</pre>
+
+<table>
+<tr><th>Constant in <code>config.php</code></th><th>Meaning</th></tr>
+<tr><td><code>AMIVCS_DB_HOST</code>, <code>AMIVCS_DB_NAME</code>, <code>AMIVCS_DB_USER</code>, <code>AMIVCS_DB_PASS</code></td><td>database access (separate database <code>amivcs</code>)</td></tr>
+<tr><td><code>AMIVCS_STORAGE_PATH</code></td><td>object storage, <strong>outside</strong> the web root; objects under <code>&lt;pfad&gt;/&lt;benutzer&gt;/&lt;repo&gt;/objects/&lt;2&gt;/&lt;30&gt;</code> (path/user/repo)</td></tr>
+<tr><td><code>AMIVCS_MAX_UPLOAD</code></td><td>largest object in bytes (default 100&nbsp;MB); set <code>post_max_size</code> in <code>php.ini</code> to match</td></tr>
+<tr><td><code>AMIVCS_ALLOW_HTTP</code></td><td>only for local tests (<code>php -S</code>): allows plain-text HTTP – never in production</td></tr>
+</table>
+
+<p>The clients then only need the remote URL of a repository,
+e.g. <code>https://amivcs.example.com/projekt</code>.
+Repositories are created on the first <code>amivcs push &lt;url&gt;</code>
+or in the web interface. The administrator creates further users in the
+web interface.
+Backup: back up the database <strong>and</strong> the storage directory
+together.</p>
+
+<h2 id="webui">16. Web interface <span class="platform-tag">Browser</span></h2>
+
+<p>At <code>https://amivcs.example.com/</code> (your server's address)
+AmiVCS can be used in the browser similar to Gitea: log in with the same
+credentials as for the clients' login. The <em>Klonen</em> (Clone) dialog
+of a repository shows the ready-made line
+<code>amivcs clone https://…/&lt;name&gt;</code>.</p>
+<ul>
+<li><strong>Code</strong>: file tree per branch or commit, README below it,
+file view with line numbers, images (PNG/JPEG/GIF), ZIP download.
+Amiga text files in ISO-8859-1 are displayed correctly (note
+“Latin-1”); downloads always deliver the original bytes.</li>
+<li><strong>History</strong>: all branches or one, with commit graph.</li>
+<li><strong>Commit</strong>: message, author, parents, changed files and
+line-by-line changes.</li>
+<li><strong>Branches</strong> with their latest commit and the default branch.</li>
+<li><strong>Settings</strong> (owner only): description,
+public/private, default branch, delete.</li>
+<li><strong>Personal settings</strong>: profile, password,
+app passwords (one per device, individually revocable – enter instead of the
+account password at login).</li>
+<li><strong>Users</strong> (administrators only).</li>
+</ul>
+<p>Public repositories are visible to everyone, even without an account (start page and
+<em>Entdecken</em> (Explore)); private ones are invisible to everyone else. Clone, push and
+pull always remain reserved for the owner. New commits are only created
+on the client – nothing is changed in the browser except the
+repository settings.</p>
+
+<h2 id="api">17. Server API</h2>
+
+<p><code>https://&lt;host&gt;/api.php?action=…</code>, HTTP Basic Auth with
+every request (account password or app password; after 5 failed attempts
+a 15&nbsp;minute lock with 429). Responses: <code>{"status":"ok",…}</code> or
+<code>{"status":"error","code":N,"message":"…"}</code>;
+<code>get-object</code> returns the raw data.</p>
+<table>
+<tr><th>Action</th><th>Meaning</th></tr>
+<tr><td><code>status</code></td><td>version/reachability</td></tr>
+<tr><td><code>create-repo&amp;repo=</code></td><td>create a repository for the logged-in user (409 if it exists)</td></tr>
+<tr><td><code>refs&amp;repo=</code></td><td>all branches (name + OID)</td></tr>
+<tr><td><code>has&amp;repo=&amp;oids=</code></td><td>which of the comma-separated OIDs already exist</td></tr>
+<tr><td><code>put-object&amp;repo=&amp;oid=&amp;type=</code></td><td>upload an object (POST, body = raw bytes); 422 if the content does not match the OID, 413 if too large</td></tr>
+<tr><td><code>get-object&amp;repo=&amp;oid=</code></td><td>download an object (header <code>X-Amivcs-Type</code>)</td></tr>
+<tr><td><code>update-ref&amp;repo=&amp;name=&amp;old=&amp;new=</code></td><td>set a branch via compare-and-swap; 409 if <code>old</code> no longer matches</td></tr>
+</table>
+
+<h2 id="fehlersuche">18. Troubleshooting</h2>
+<table>
+<tr><th>Message / symptom</th><th>Cause and remedy</th></tr>
+<tr><td><code>not an AMIVCS repository (no .amivcs/ here -- run from the repo root)</code></td><td>invoke in the root directory of the repository</td></tr>
+<tr><td><code>init failed (already a repository here?)</code></td><td>there is already an <code>.amivcs</code></td></tr>
+<tr><td><code>cannot read &lt;datei&gt; (in use?)</code></td><td>another program holds the file open exclusively (e.g. a log in RAM:): a versioned file is taken as unchanged, a new one is skipped; named explicitly with <code>add</code> it is an error, <code>switch</code>/<code>checkout</code> refuse. Remedy: quit the program or add the file to <code>.amivcsignore</code></td></tr>
+<tr><td><code>This directory is an AMIVCS repository, but it could not be read</code> (amivcs-gui)</td><td><code>.amivcs</code> exists, reading it failed; the reason is given in the message</td></tr>
+<tr><td><code>working tree has uncommitted changes -- commit first</code></td><td>switch/checkout/merge/pull do not overwrite uncommitted work: <code>amivcs status</code>, commit, try again</td></tr>
+<tr><td>commit without effect</td><td>use <code>amivcs add …</code> or <code>commit -a</code> first</td></tr>
+<tr><td><code>cannot branch -- no commits yet</code></td><td>branches only after the first commit</td></tr>
+<tr><td><code>who are you? Set your name first</code></td><td>no name for the commits yet: <code>amivcs config --global name "…"</code> (or AmiVCSConfig, <a href="#konfiguration">chapter 4</a>)</td></tr>
+<tr><td><code>no remote URL set</code></td><td>run <code>amivcs push &lt;url&gt;</code> or <code>amivcs remote &lt;url&gt;</code> once</td></tr>
+<tr><td><code>… is not a repository URL (https://server/&lt;name&gt;)</code></td><td>the address needs a scheme, the server and the name of the repository, e.g. <code>https://amivcs.example.com/projekt</code></td></tr>
+<tr><td><code>login refused … -- wrong user or password</code></td><td>user or password wrong; <code>amivcs</code> asks again. A wrongly remembered password is forgotten with <code>amivcs config --unset pass</code></td></tr>
+<tr><td><code>rejected -- the server has commits you don't have; pull and merge first</code></td><td>someone pushed before you: <code>amivcs pull</code>, resolve <a href="#konflikte">conflicts</a> if necessary, <code>push</code> again</td></tr>
+<tr><td><code>network error, retrying</code> / <code>clone</code> aborts</td><td>The line dropped or hung for longer than <code>timeout</code> seconds (default 120) without data. <code>amivcs</code> tries each request up to three times; for very slow lines set <code>timeout=300</code>. Resume an interrupted <code>clone</code> with the same invocation.</td></tr>
+<tr><td><code>... would be one file here</code> (on <code>clone</code>, <code>switch</code>, <code>merge</code>)</td><td>Two names in the repository would be the same file on this computer: they differ only in upper/lower case (<code>README</code> and <code>Readme</code>, also <code>Äpfel</code> and <code>äpfel</code>), or both contain a character that the local character set does not know. Nothing is written; a <code>clone</code> is rolled back completely (a newly created directory disappears again). Rename one of the two names on a system that distinguishes them (e.g. Linux), push and clone again.</td></tr>
+<tr><td><code>network error</code>, messages about bsdsocket.library/AmiSSL</td><td>TCP/IP stack online? AmiSSL 6 installed? On the Amiga only <code>https://</code>. These messages from the shared HTTP library begin with <code>amicloudcore:</code></td></tr>
+<tr><td>HTTP 401</td><td>user/password wrong or account locked</td></tr>
+<tr><td>Certificate errors</td><td>check the server's certificate; <code>verify_ssl=0</code> for testing only</td></tr>
+<tr><td><code>amivcs-gui</code> does not start (Amiga)</td><td>MUI 3.8 or newer is missing; the requester gives the reason</td></tr>
+<tr><td>Clone/Push/Pull in <code>amivcs-gui</code>: <code>Network initialisation failed</code></td><td>start the TCP/IP stack or install AmiSSL 6; the window stays open, the next attempt initializes the network again; <code>amivcs-gui -v</code> in the Shell shows details</td></tr>
+<tr><td><code>HTTPS required</code> from the server</td><td>called via <code>http://</code> instead of <code>https://</code></td></tr>
+</table>
+
+<h2 id="bauen">19. Building from source</h2>
+
+<p>The sources are on GitHub: <a href="https://github.com/dangelrk/AmiVCS">github.com/dangelrk/AmiVCS</a>; the Amiga programs are also available as an archive on Aminet.</p>
+
+<pre>git clone --recurse-submodules https://github.com/dangelrk/AmiVCS.git
+cd AmiVCS
+make pc                       # amivcs for the PC
+make qt                       # amivcs-gui (Qt 6)
+export VBCC=/pfad/zu/vbcc
+make amiga                    # Amiga programs via vbcc
+make dist-amiga               # installation drawer build/dist/AmiVCS/</pre>
+
+<p>Natively on the Amiga (vbcc, NDK 3.2, AmiSSL, Roadshow and MUI SDKs):
+<code>Execute Build-Amiga</code> in the project directory; the SDK paths
+are at the top of the script. <code>Build-Amiga</code> has been
+cross-checked on the host, but not yet tested on real hardware. Complete
+instructions: <code>docs/BUILD.md</code>.</p>
+
+<h2 id="lizenz">20. License, author, versions</h2>
+
+<p>AmiVCS – Copyright © 2026 Ronny Krueger. Free software under the
+<strong>GNU General Public License, version 3 or later</strong>
+(GPL-3.0-or-later): you may use, distribute and
+modify AmiVCS; modified versions must again be under the GPL, with
+source code. There is no warranty. The license text in
+<code>LICENSE</code> is authoritative. The JSON library
+Parson included in AmiCloudCore is under the MIT license; its text
+is in the installation drawer as
+<code>THIRD-PARTY-NOTICES</code>.</p>
+
+<p>Bug reports and suggestions: <a href="mailto:amitools@planet-rk.de">amitools@planet-rk.de</a> · Sources and bug reports: <a href="https://github.com/dangelrk/AmiVCS">github.com/dangelrk/AmiVCS</a> ·
+Sister projects: AmiCloudCore, AmiCloud, AmiOwnCloud.</p>
+
+<table>
+<tr><th>Date</th><th>Change</th></tr>
+<tr><td>13.12.2026</td><td>Program version 0.12: built with AmiSSL 6.2 (OpenSSL 4); clone/push/pull now require AmiSSL 6.2 or newer, with an older AmiSSL the message is “AmiSSL 6 required (installed AmiSSL is too old)”. amivcs-gui (MUI): with a large screen font the header slipped under the tabs – fixed. Manual also in English (<code>AmiVCS_english.guide</code>, <code>AmiVCS-Manual.html</code>); the Installer asks which language it should install.</td></tr>
+<tr><td>19.11.2026</td><td>Program version 0.11: diff and merge – text files are merged line by line, conflicts get markers as in git; new are <code>merge --abort</code>, <code>resolve --ours/--theirs</code>, <code>diff</code> and <code>show</code>, amivcs-gui shows diffs and open conflicts. Classic FFS (30 characters): <code>gc</code> could destroy a repository there because the pack and the index got the same name – fixed, old packs remain readable; <code>clone</code>, <code>switch</code>, <code>checkout</code>, <code>pull</code> and <code>merge</code> check before the first write whether all names fit on the volume; by default <code>commit</code> does not accept new names over 30 characters (Amiga mode, can be switched off per project with <code>amivcs config longnames on</code>, in AmiVCSConfig or amivcs-gui); <code>log -n &lt;Zahl&gt;</code> and <code>log --all</code> now also work in the normal output. Now requires AmiSSL 5.27 or newer (only for clone/push/pull). A file locked by another program (e.g. a log in RAM:) silently aborted <code>status</code>, <code>add</code> and amivcs-gui (amivcs-gui reported “kein Repository” (no repository)) – now a warning is given, the file is skipped or taken as unchanged, <code>add</code> no longer stages its deletion. amivcs-gui: “Working...” window with file, progress and cancel when staging, during Rescan and commit with -a; “Stage all” and “Stage selected” are considerably faster. <code>add .</code> stages everything like <code>add -A</code>.</td></tr>
+<tr><td>08.11.2026</td><td>Program version 0.10: remote URL per repository as in git (<code>clone</code>/<code>push</code>/<code>pull &lt;url&gt;</code>, <code>remote</code>), user and password are asked for when needed and, on request, remembered in the repository, author name and e-mail as in git (<code>config</code>, global or per repository, also for merge commits), <code>commit</code> without a name refuses; AmiVCSConfig replaces AMIVCSPrefs, <code>amivcs.cfg</code> is no longer read; <code>push</code> creates a missing repository even if the URL was set beforehand; amivcs-gui: login window, Repository &gt; Settings, remote URL in the header, Rescan really re-reads the working tree, windows remember their position</td></tr>
+<tr><td>07.11.2026</td><td>Program version 0.9: <code>push</code> uploads branches with umlauts or characters like <code>&amp; + #</code> (requires server 0.9 or later; previously it rejected them, with the misleading message “pull and merge first”); <code>branch</code> rejects names that the server does not accept; server: simultaneous uploads of the same object no longer fail with error 500; note on the experimental status</td></tr>
+<tr><td>07.11.2026</td><td>Program version 0.8: manual revised; the Installer now reports when it is not started from its own drawer, instead of aborting with “object in use”</td></tr>
+<tr><td>02.11.2026</td><td>Program version 0.7: <code>clone</code>, <code>switch</code> and <code>merge</code> also treat <code>Äpfel</code>/<code>äpfel</code> as the same file on Amiga, macOS and Windows; a <code>clone</code> with two such names is rolled back completely, instead of leaving a repository without files</td></tr>
+<tr><td>02.11.2026</td><td>Program version 0.6: file and branch names as well as commit texts with umlauts (UTF-8 in the repository, codesets.library on the Amiga); <code>unstage</code>; <code>add</code> on deleted paths; switching branches and merging as in git (unversioned files remain untouched, overwriting is refused); lock file against two simultaneous writing invocations; Ctrl-C aborts network operations; interface for programs (<code>--porcelain-out</code>, <code>--args-from</code>, <code>commit -F</code>, <code>log --all -n</code>), used by AmigaIDE; <code>clone</code> of a repository with its own <code>.amivcsignore</code> failed</td></tr>
+<tr><td>01.11.2026</td><td>Program version 0.5: if a login is rejected, AmiVCS does not retry with the same credentials for 15 minutes</td></tr>
+<tr><td>01.11.2026</td><td>Program version 0.4: the AmiVCS server is included in the Amiga archive (drawer <code>Server</code>), shared core updated</td></tr>
+<tr><td>01.11.2026</td><td>Program version 0.3: shared core updated (umlauts, JSON responses independent of the language setting)</td></tr>
+<tr><td>31.10.2026</td><td>Program version 0.2: at least a 68020 (AmiSSL 5 needs it anyway), shared core updated</td></tr>
+<tr><td>23.10.2026</td><td>slow connections: <code>timeout</code>, retrying failed requests, resuming an interrupted <code>clone</code>, <kbd>Ctrl-C</kbd></td></tr>
+<tr><td>27.09.2026</td><td>own repository “AmiVCS”; manual revised (installation, install script, configuration, troubleshooting)</td></tr>
+<tr><td>12.07.2026</td><td>amivcs 0.1: init, status, commit, log, branch, switch, checkout, merge, gc, cat-file; server; clone/push/pull</td></tr>
+<tr><td>13.07.2026</td><td>staging area (add/remove/commit -a), multi-branch history, amivcs-gui (Qt and MUI), web interface</td></tr>
+<tr><td>14.07.2026</td><td>.amivcsignore with path patterns; AMIVCSPrefs</td></tr>
+<tr><td>15./16.07.2026</td><td>bug fixes when saving the settings under AmigaOS</td></tr>
+</table>
+
+<footer>
+AmiVCS manual · As of 13.12.2026 · Amiga version:
+<code>AmiVCS.guide</code> (AmigaGuide) ·
+<a href="#">back to top</a>
+</footer>
+
+</div>
+</body>
+</html>

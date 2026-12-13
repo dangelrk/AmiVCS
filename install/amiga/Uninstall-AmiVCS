@@ -54,6 +54,12 @@ If NOT WARN
   If EXISTS HELP:AmiVCS.guide.info
     Delete HELP:AmiVCS.guide.info QUIET
   EndIf
+  If EXISTS HELP:AmiVCS_english.guide
+    Delete HELP:AmiVCS_english.guide QUIET
+  EndIf
+  If EXISTS HELP:AmiVCS_english.guide.info
+    Delete HELP:AmiVCS_english.guide.info QUIET
+  EndIf
 EndIf
 
 Set unpref 0

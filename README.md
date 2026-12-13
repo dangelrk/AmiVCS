@@ -69,6 +69,9 @@ amivcs log
   Benutzerhandbuch (HTML)
 - [docs/user/AmiVCS.guide](docs/user/AmiVCS.guide) – dasselbe als
   AmigaGuide
+- [docs/user/AmiVCS-Manual.html](docs/user/AmiVCS-Manual.html),
+  [docs/user/AmiVCS_english.guide](docs/user/AmiVCS_english.guide) – das
+  Handbuch auf Englisch (English manual)
 - [config-examples/README.md](config-examples/README.md) –
   Konfigurationsdateien
 - [docs/adr/09_ADR_VCS_Design.md](docs/adr/09_ADR_VCS_Design.md) –

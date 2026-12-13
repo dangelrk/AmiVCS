@@ -78,9 +78,9 @@ EndIf
 ; ---- Handbuch ---------------------------------------------------------
 Assign >NIL: EXISTS HELP:
 If WARN
-  Echo "HELP: ist nicht zugewiesen - das Handbuch bleibt in Docs/AmiVCS.guide."
+  Echo "HELP: ist nicht zugewiesen - die Handbuecher bleiben in Docs/."
 Else
-  Ask "Handbuch AmiVCS.guide nach HELP: kopieren? (y/n)"
+  Ask "Deutsches Handbuch nach HELP: kopieren? / German manual? (y/n)"
   If WARN
     Copy Docs/AmiVCS.guide HELP: CLONE QUIET
     If WARN
@@ -91,6 +91,19 @@ Else
         Copy Docs/AmiVCS.guide.info HELP: CLONE QUIET
       EndIf
       Echo "  HELP:AmiVCS.guide installiert."
+    EndIf
+  EndIf
+  Ask "Englisches Handbuch / English manual to HELP:? (y/n)"
+  If WARN
+    Copy Docs/AmiVCS_english.guide HELP: CLONE QUIET
+    If WARN
+      Echo "FEHLER: Docs/AmiVCS_english.guide konnte nicht nach HELP: kopiert werden."
+      Set instfehler 1
+    Else
+      If NOT EXISTS HELP:AmiVCS_english.guide.info
+        Copy Docs/AmiVCS_english.guide.info HELP: CLONE QUIET
+      EndIf
+      Echo "  HELP:AmiVCS_english.guide installiert."
     EndIf
   EndIf
 EndIf

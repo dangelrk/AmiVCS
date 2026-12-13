@@ -142,7 +142,8 @@
           "AmiVCSConfig: Einstellungen - Name und E-Mail für die "
           "Commits, pro Repository Server-Adresse und Benutzer; mit "
           "Icon nach SYS:Prefs. Ersetzt das alte AMIVCSPrefs.\n\n"
-          "Handbuch: AmiVCS.guide nach HELP: (falls zugewiesen).\n\n"
+          "Handbuch: AmiVCS.guide (deutsch) und/oder AmiVCS_english.guide "
+          "(englisch) nach HELP: (falls zugewiesen).\n\n"
           @askoptions-help)
     (choices "amivcs (Kommandozeile, C:)"
              "amivcs-gui (MUI-Oberfläche, C:)"
@@ -152,6 +153,24 @@
 
 (if (= #teile 0)
   (exit "Es wurde nichts ausgewählt - nichts installiert." (quiet)))
+
+; ---- Sprache des Handbuchs / language of the manual ---------------------
+; #sprache: 0 = deutsch, 1 = englisch, 2 = beide. Vorgabe nach der Sprache
+; der Workbench (@language kommt aus der Locale).
+(set #sprache (if (= @language "deutsch") 0 1))
+(if (IN #teile 3)
+  (set #sprache
+    (askchoice
+      (prompt "Handbuch in welcher Sprache?\n"
+              "Which language for the manual?")
+      (help "Deutsch: AmiVCS.guide\n"
+            "English: AmiVCS_english.guide\n"
+            "Beide / Both: beide Dateien / both files.\n\n"
+            "Die Programme selbst sind (noch) deutsch.\n"
+            "The programs themselves are in German (for now).\n\n"
+            @askchoice-help)
+      (choices "Deutsch" "English" "Beide / Both")
+      (default #sprache))))
 
 (if (IN #teile 0)
   ((set #ziel "C:") (set #datei "amivcs") (P_PROG)))
@@ -176,7 +195,10 @@
   (if (= 2 (exists "HELP:" (noreq)))
     (
       (set #qdir "Docs") (set #icon 1) (set #ziel "HELP:")
-      (set #datei "AmiVCS.guide") (P_KOPIE)
+      (if (<> #sprache 1)
+        ((set #datei "AmiVCS.guide") (P_KOPIE)))
+      (if (<> #sprache 0)
+        ((set #datei "AmiVCS_english.guide") (P_KOPIE)))
     )
     (message "\nHELP: ist nicht zugewiesen - das Handbuch\n"
              "bleibt in Docs/AmiVCS.guide.")))
@@ -212,6 +234,6 @@
          "CD Work:MeinProjekt\n"
          "amivcs init\n"
          "amivcs commit -a -m \"Erster Stand\"\n\n"
-         "Handbuch: Docs/AmiVCS.guide\n"
+         "Handbuch: Docs/" (if (= #sprache 1) "AmiVCS_english.guide" "AmiVCS.guide") "\n"
          "Entfernen: Icon Uninstall-AmiVCS")
 (exit (quiet))

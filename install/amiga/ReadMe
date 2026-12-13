@@ -1,3 +1,83 @@
+AmiVCS @VERSION@ - version control for AmigaOS 3.x
+===================================================
+(Deutsche Fassung weiter unten.)
+
+AmiVCS is a small, deliberately simple version control system
+(commits, branches, staging, 3-way merge). Almost everything runs
+purely locally; your own AmiVCS server is only needed for clone, push
+and pull. The same programs are also available for macOS, Linux and
+Windows.
+
+The programs' user interface is in German. The manual exists in
+English (Docs/AmiVCS_english.guide) and German (Docs/AmiVCS.guide).
+
+Note
+----
+Experimental software, developed with the help of Claude (an AI
+assistant by Anthropic) and written primarily for the author's own
+use. Try it with copies of your data first; use at your own risk.
+
+Contents of the drawer
+----------------------
+
+  Install-AmiVCS     installation script (Commodore Installer, icon)
+  Install-AmiVCS.shell  the same as a shell script (no Installer)
+  Install-Datei         helper script of the shell variant
+  Uninstall-AmiVCS   uninstall script (icon or Execute)
+  ReadMe             this file
+  LICENSE            GNU General Public License, version 3
+  THIRD-PARTY-NOTICES  license of the third-party component Parson (MIT)
+  C/amivcs           command line client
+  C/amivcs-gui       graphical user interface (MUI)
+  C/AmiVCSConfig     settings (name/e-mail, server per repository)
+  Docs/AmiVCS_english.guide  manual, English (AmigaGuide)
+  Docs/AmiVCS.guide  manual, German (AmigaGuide)
+  Examples/          config.example (template for ENVARC:AmiVCS/config)
+
+Installation
+------------
+
+  1. Unpack the archive:   lha x AmiVCS.lha RAM:
+  2. Double-click the icon Install-AmiVCS (needs the Installer, part
+     of OS 3.2 in SYS:System). Without the Installer, in a shell:
+       CD RAM:AmiVCS
+       Execute Install-AmiVCS.shell
+  3. Answer the questions (including which manual to install:
+     English, German or both); existing settings are kept.
+  4. Read the manual:      MultiView Docs/AmiVCS_english.guide
+
+Updating
+--------
+New version: unpack the archive and run the Installer again.
+Programs are only replaced if the installed version is not newer
+than the one in the archive (experts are asked every time).
+Existing icons and settings are kept.
+
+Requirements
+------------
+
+  - AmigaOS 3.x, 68020 or better (no FPU needed)
+  - only for clone/push/pull (also in amivcs-gui): TCP/IP stack with
+    bsdsocket.library (e.g. Roadshow, AmiTCP, Miami) and AmiSSL 6.2
+  - for amivcs-gui: MUI 3.8 or newer
+  - an AmiVCS server only for clone/push/pull (setup: see the drawer
+    Server)
+
+License
+-------
+
+Copyright (C) 2026 Ronny Krueger. AmiVCS is free software under the
+GNU General Public License, version 3 or later (see LICENSE).
+Contains the JSON parser Parson (MIT license, see THIRD-PARTY-NOTICES).
+There is no warranty.
+
+Bug reports, wishes: amitools@planet-rk.de
+Source code (GPL): https://github.com/dangelrk/AmiVCS
+
+======================================================================
+Deutsch
+======================================================================
+
 AmiVCS @VERSION@ - Versionsverwaltung für AmigaOS 3.x
 ================================================
 
@@ -27,7 +107,8 @@ Inhalt der Schublade
   C/amivcs           Kommandozeilen-Client
   C/amivcs-gui       grafische Oberfläche (MUI)
   C/AmiVCSConfig     Einstellungen (Name/E-Mail, Server pro Repository)
-  Docs/AmiVCS.guide  Handbuch (AmigaGuide)
+  Docs/AmiVCS.guide  Handbuch, deutsch (AmigaGuide)
+  Docs/AmiVCS_english.guide  Handbuch, englisch (AmigaGuide)
   Examples/          config.example (Vorlage für ENVARC:AmiVCS/config)
 
 Installation
@@ -38,7 +119,8 @@ Installation
      ab OS 3.2 in SYS:System). Ohne Installer im Shell-Fenster:
        CD RAM:AmiVCS
        Execute Install-AmiVCS.shell
-  3. Fragen beantworten; vorhandene Einstellungen bleiben unverändert.
+  3. Fragen beantworten (auch, welches Handbuch: deutsch, englisch
+     oder beide); vorhandene Einstellungen bleiben unverändert.
   4. Handbuch lesen:       MultiView Docs/AmiVCS.guide
 
 Aktualisieren

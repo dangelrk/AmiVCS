@@ -42,8 +42,30 @@ Experimental software, developed with the help of Claude (an AI
 assistant by Anthropic) and written primarily for the author's own use.
 Try it with copies of your data first; use at your own risk.
 
-Documentation and user interface are in German.
-Die Dokumentation (Docs/AmiVCS.guide) und die Programme sind deutsch.
+Language: the manual is in English (Docs/AmiVCS_english.guide) and German
+(Docs/AmiVCS.guide); the installer asks which one to install.
+The user interface is German for now; localization is planned.
+
+Deutsch
+-------
+AmiVCS ist eine kleine, bewusst einfach gehaltene Versionsverwaltung
+fuer AmigaOS 3.x: Commits, Branches, Vormerken und 3-Wege-Merge, alles
+lokal. Ein AmiVCS-Server (PHP + MariaDB, liegt in der Schublade Server
+bei, mit Weboberflaeche) wird nur fuer clone, push und pull gebraucht.
+Programme: amivcs (Kommandozeile), amivcs-gui (MUI, Verlaufsgraph,
+Vormerken, Diffs) und AmiVCSConfig (Einstellungen).
+
+Installation: Archiv auspacken und "Install-AmiVCS" doppelt anklicken
+(Commodore-Installer, ab OS 3.2 in SYS:System). Ohne Installer:
+CD AmiVCS  und  Execute Install-AmiVCS.shell
+Vorhandene Einstellungen werden nie ueberschrieben.
+
+Voraussetzungen: AmigaOS 3.x, 68020, MUI 3.8 fuer amivcs-gui; nur fuer
+clone/push/pull TCP/IP-Stack, AmiSSL 6.2 oder neuer und ein
+AmiVCS-Server. Einzelheiten oben (englisch).
+
+Die Oberflaeche der Programme ist deutsch, das Handbuch gibt es
+deutsch und englisch.
 
 Disclaimer
 ----------
