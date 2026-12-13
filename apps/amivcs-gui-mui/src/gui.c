@@ -107,7 +107,7 @@ static char *dupstr(const char *t)
     return c;
 }
 
-static Object *g_input_window, *g_input_string, *g_input_ok, *g_input_cancel;
+static Object *g_input_window, *g_input_label, *g_input_string, *g_input_ok, *g_input_cancel;
 static Object *g_login_window, *g_login_text, *g_login_user, *g_login_pass, *g_login_remember;
 static Object *g_progress_window, *g_progress_text, *g_cancel_button;
 /* Put to sleep during clone/push/pull instead of the whole application:
@@ -239,6 +239,9 @@ static const VcsRepoDiffSink g_diff_sink = { dl_file, { dl_hunk, dl_line } };
 /* ------------------------------------------------------------------ */
 static void build_input_dialog(void)
 {
+    /* the question is shown in the window too: in the title alone it was
+     * cut off, the window opening only as wide as its buttons */
+    g_input_label  = TextObject, MUIA_Text_Contents, "", End;
     g_input_string = StringObject, StringFrame, MUIA_String_MaxLen, 512, End;
     g_input_ok     = SimpleButton("_OK");
     g_input_cancel = SimpleButton("_Cancel");
@@ -248,6 +251,7 @@ static void build_input_dialog(void)
         MUIA_Window_Title, "Input",
         MUIA_Window_Menu,  MUIV_Window_Menu_NoMenu,
         WindowContents, VGroup,
+            Child, g_input_label,
             Child, g_input_string,
             Child, HGroup,
                 Child, g_input_ok,
@@ -273,6 +277,7 @@ static int ask_string(const char *title, const char *initial, char *out, size_t 
     LONG  id;
 
     set(g_input_window, MUIA_Window_Title, title);
+    set(g_input_label, MUIA_Text_Contents, title);
     set(g_input_string, MUIA_String_Contents, initial ? initial : "");
     set(g_input_window, MUIA_Window_Open, TRUE);
     set(g_input_window, MUIA_Window_ActiveObject, g_input_string);
