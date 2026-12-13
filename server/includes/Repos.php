@@ -104,7 +104,7 @@ class Repos
 
     const VIEW_COLS = 'r.id, r.owner_id, r.name, r.description, r.is_public, r.default_branch,
                        r.created_at, r.pushed_at, u.username AS owner, u.display_name AS owner_display,
-                       (SELECT COUNT(*) FROM refs f WHERE f.repo_id = r.id AND f.name LIKE 'refs/heads/%' AND f.oid <> '') AS branch_count';
+                       (SELECT COUNT(*) FROM refs f WHERE f.repo_id = r.id AND f.name LIKE \'refs/heads/%\' AND f.oid <> \'\') AS branch_count';
 
     /* The single access check for every repo page: the repo is returned
      * only if it is public or belongs to the signed-in user (Auth::$user_id,
