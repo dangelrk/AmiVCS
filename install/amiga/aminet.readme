@@ -8,7 +8,8 @@ Requires:     util/libs/mui38usr.lha; util/libs/AmiSSL-v6-OS3.lha
 Distribution: Aminet
 
 AmiVCS is a small, deliberately simple version control system for
-AmigaOS 3.x: commits, branches, staging and three-way merge, all local.
+AmigaOS 3.x: commits, branches, tags, staging, three-way merge and
+blame, all local.
 An AmiVCS server is only needed for clone, push and pull; it also offers
 a web interface for browsing repositories, history and diffs.
 
@@ -49,9 +50,10 @@ The user interface is German for now; localization is planned.
 Deutsch
 -------
 AmiVCS ist eine kleine, bewusst einfach gehaltene Versionsverwaltung
-fuer AmigaOS 3.x: Commits, Branches, Vormerken und 3-Wege-Merge, alles
-lokal. Ein AmiVCS-Server (PHP + MariaDB, liegt in der Schublade Server
-bei, mit Weboberflaeche) wird nur fuer clone, push und pull gebraucht.
+fuer AmigaOS 3.x: Commits, Branches, Tags, Vormerken, 3-Wege-Merge und
+Blame, alles lokal. Ein AmiVCS-Server (PHP + MariaDB, liegt in der
+Schublade Server bei, mit Weboberflaeche) wird nur fuer clone, push und
+pull gebraucht.
 Programme: amivcs (Kommandozeile), amivcs-gui (MUI, Verlaufsgraph,
 Vormerken, Diffs) und AmiVCSConfig (Einstellungen).
 

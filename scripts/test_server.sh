@@ -125,6 +125,9 @@ t "v1 auf dem Server weg"      json "action=refs&repo=$REPO&tags=1" "'refs/tags/
 t "push --tags legt v1 neu an" at "$A" "$VCS" push --tags $LOGIN
 t "keine leeren Ref-Zeilen"    json "action=refs&repo=$REPO&tags=1" "all(r['oid'] for r in j['refs'])"
 tnot "Tag verschieben per API" json "action=update-ref&repo=$REPO&name=refs/tags/v1&old=$(cut -c1-32 "$A/.amivcs/packed-refs" | head -1)&new=00000000000000000000000000000000" "j.get('ok')"
+MAIN=$(curl -sS -u "$AC_USER:$AC_PASS" "$API?action=refs&repo=$REPO" | python3 -c "import json,sys; print([r['oid'] for r in json.load(sys.stdin)['refs'] if r['name']=='refs/heads/main'][0])")
+t "update-ref alt = neu zweimal" sh -c "for i in 1 2; do curl -sS -u '$AC_USER:$AC_PASS' '$API?action=update-ref&repo=$REPO&name=refs/heads/main&old=$MAIN&new=$MAIN' | grep -q '\"ok\"'; done"
+t "push zweimal gleich danach" sh -c "cd '$A' && '$VCS' push $LOGIN && '$VCS' push --tags $LOGIN"
 
 echo "== Passwort vergessen, ohne Namen kein Commit"
 t "config --unset pass"        at "$B" "$VCS" config --unset pass

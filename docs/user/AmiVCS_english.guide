@@ -1,5 +1,5 @@
 @database "AmiVCS_english.guide"
-@$VER: AmiVCS_english.guide 0.12 (13.12.2026)
+@$VER: AmiVCS_english.guide 0.13 (13.12.2026)
 @author "Ronny Krueger"
 @(c) "2026 Ronny Krueger, GPL-3.0-or-later"
 @wordwrap
@@ -1498,7 +1498,7 @@ Sister projects:
 Version history
 ---------------
 
-Program version 0.13
+Program version 0.13 (13.12.2026)
   - Tags: "amivcs tag" lists tags, names a commit (e.g. v1.0), moves
     (-f) and deletes (-d) tags. A tag name works as <rev> everywhere.
     push --tags uploads tags, push --delete-tag deletes one on the
@@ -1513,8 +1513,14 @@ Program version 0.13
     File... and Push with Tags; the History shows tags.
   - Web interface: tab Tags, tags in the branch selector and a
     "Blame" button for text files.
-
-Program version 0.12 (13.12.2026)
+  - amivcs-gui (MUI): input windows (branch, merge, clone, tag,
+    blame) now show the question inside the window too; in the title
+    alone it was cut off.
+  - Fixed: a second push right after the first (e.g. push, then
+    push --tags) was refused by the server as a conflict although
+    nothing had changed. The client no longer sends an unchanged
+    branch ("is up to date"), and server 0.13 also accepts it from
+    older clients.
   - Built with AmiSSL 6.2 (OpenSSL 4). clone/push/pull now require
     AmiSSL 6.2 or newer; with an older AmiSSL the message is
     "AmiSSL 6 required (installed AmiSSL is too old)".

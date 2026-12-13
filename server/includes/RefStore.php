@@ -99,6 +99,12 @@ class RefStore
             $stmt = $db->prepare('SELECT oid FROM refs WHERE repo_id = ? AND name = ?');
             $stmt->execute([$repoId, $name]);
             $current = (string)($stmt->fetchColumn() ?: '');
+            /* old == new: MariaDB zaehlt beim UPDATE nur wirklich geaenderte
+             * Zeilen, in derselben Sekunde wie der vorige Push also 0. Steht
+             * der Ref schon dort, ist das kein Konflikt. */
+            $ok = $old !== '' && $old === $new && $current === $old;
+        }
+        if (!$ok) {
             Response::error(409, "ref '$name' is at '$current', not '$old' -- pull and merge first");
         }
         $db->prepare('UPDATE repos SET pushed_at = NOW() WHERE id = ?')->execute([$repoId]);

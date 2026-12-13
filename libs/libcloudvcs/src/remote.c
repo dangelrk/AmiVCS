@@ -930,6 +930,10 @@ int vcs_remote_push(VcsRepo *repo, const AcConfig *cfg, const char *repo_name, i
         char name_q[400];  /* VCS_BRANCH_MAX bytes, each escaped */
 
         vcs_oid_to_hex(&local_commit, hex);
+        if (strcmp(remote_old_hex, hex) == 0) {
+            ui_notify(UI_INFO, "'%s' is up to date on '%s'.", vcs_shown(head.branch), resolved_name);
+            return 1;
+        }
         /* The branch name is UTF-8 and may hold '&', '+', '#' ... */
         query_escape(fullname, name_q, sizeof(name_q));
         snprintf(query, sizeof(query), "action=update-ref&repo=%s&name=%s&old=%s&new=%s",

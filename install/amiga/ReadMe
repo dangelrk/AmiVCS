@@ -3,10 +3,10 @@ AmiVCS @VERSION@ - version control for AmigaOS 3.x
 (Deutsche Fassung weiter unten.)
 
 AmiVCS is a small, deliberately simple version control system
-(commits, branches, staging, 3-way merge). Almost everything runs
-purely locally; your own AmiVCS server is only needed for clone, push
-and pull. The same programs are also available for macOS, Linux and
-Windows.
+(commits, branches, tags, staging, 3-way merge, blame). Almost
+everything runs purely locally; your own AmiVCS server is only needed
+for clone, push and pull. The same programs are also available for
+macOS, Linux and Windows.
 
 The programs' user interface is in German. The manual exists in
 English (Docs/AmiVCS_english.guide) and German (Docs/AmiVCS.guide).
@@ -82,9 +82,9 @@ AmiVCS @VERSION@ - Versionsverwaltung für AmigaOS 3.x
 ================================================
 
 AmiVCS ist eine kleine, bewusst einfach gehaltene Versionsverwaltung
-(Commits, Branches, Vormerken, 3-Wege-Merge). Fast alles läuft rein
-lokal; ein eigener AmiVCS-Server wird nur für clone, push und pull
-gebraucht. Dieselben Programme gibt es auch für macOS, Linux und
+(Commits, Branches, Tags, Vormerken, 3-Wege-Merge, Blame). Fast alles
+läuft rein lokal; ein eigener AmiVCS-Server wird nur für clone, push
+und pull gebraucht. Dieselben Programme gibt es auch für macOS, Linux und
 Windows.
 
 Hinweis
