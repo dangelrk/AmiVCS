@@ -96,6 +96,21 @@ a:hover { color: var(--accent); text-decoration: underline; }
 
 .login-box button:hover { background: #c9304f; }
 
+/* Erzwungener Passwortwechsel (renderForcePassword) */
+.login-note { font-size: 0.9rem; color: var(--muted); text-align: center; margin-bottom: 1.2rem; }
+.login-alt { margin-top: 1rem; text-align: center; }
+.login-box .login-alt .link-btn {
+    display: inline;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-decoration: underline;
+}
+.login-box .login-alt .link-btn:hover { background: none; color: var(--text); }
+
 .msg-error {
     background: rgba(233, 69, 96, 0.12);
     border: 1px solid var(--accent);
@@ -618,8 +633,9 @@ input:disabled { opacity: 0.6; }
     font-weight: 600;
     margin-right: 0.3rem;
 }
-.pill-admin { background: rgba(15, 155, 142, 0.18); color: #3fd4c4; }
 .pill-off { background: rgba(233, 69, 96, 0.16); color: #f0617b; }
+.pill-pw  { background: rgba(247, 208, 70, 0.14); color: #f7d046; white-space: nowrap; }
+.table-scroll + .form-hint { margin-top: 0.8rem; }
 
 /* ── AmiVCS: Repositories ─────────────────────────────────────────────── */
 .ic-inline { vertical-align: -3px; }

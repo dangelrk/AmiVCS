@@ -888,10 +888,9 @@ sudo mysql &lt; /var/www/amivcs/sql/schema.sql
 sudo mysql -e "CREATE USER 'amivcs'@'localhost' IDENTIFIED BY 'geheim';
   GRANT SELECT, INSERT, UPDATE, DELETE ON amivcs.* TO 'amivcs'@'localhost';"
 
-cd /var/www/amivcs
-sudo -u apache php bin/amivcs-admin.php user:add --admin bob
-
 sudo systemctl reload httpd
+# Im Browser https://amivcs.example.com/web.php als admin / 12345
+# anmelden, eigenes Passwort festlegen, unter "Benutzer" bob anlegen.
 curl -u bob:geheim "https://amivcs.example.com/api.php?action=status"
 # -&gt; {"status":"ok","version":"0.1"}</pre>
 
@@ -906,7 +905,7 @@ curl -u bob:geheim "https://amivcs.example.com/api.php?action=status"
 <p>Die Clients brauchen dann nur noch die Remote-URL eines Repositorys,
 z.&nbsp;B. <code>https://amivcs.example.com/projekt</code>.
 Repositories entstehen beim ersten <code>amivcs push &lt;url&gt;</code>
-oder in der Web-Oberfläche. Weitere Benutzer legt der Administrator in der
+oder in der Web-Oberfläche. Die Benutzer legt der Administrator (admin) in der
 Web-Oberfläche an.
 Datensicherung: Datenbank <strong>und</strong> Speicherverzeichnis
 gemeinsam sichern.</p>
@@ -934,7 +933,9 @@ zeilenweise Änderungen.</li>
 <li><strong>Persönliche Einstellungen</strong>: Profil, Passwort,
 App-Passwörter (eines je Gerät, einzeln widerrufbar – statt des
 Kontopassworts beim Login eingeben).</li>
-<li><strong>Benutzer</strong> (nur Administratoren).</li>
+<li><strong>Benutzer</strong> (nur das Verwaltungskonto <code>admin</code>): anlegen,
+Passwort zurücksetzen – wahlweise mit Zwang, es beim nächsten Login selbst zu
+ändern –, sperren, löschen. <code>admin</code> hat keine eigenen Repositories.</li>
 </ul>
 <p>Öffentliche Repositories sieht jeder, auch ohne Konto (Startseite und
 <em>Entdecken</em>); private sind für alle anderen unsichtbar. Klonen, Push und

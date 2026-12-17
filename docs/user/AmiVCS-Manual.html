@@ -889,10 +889,9 @@ sudo mysql &lt; /var/www/amivcs/sql/schema.sql
 sudo mysql -e "CREATE USER 'amivcs'@'localhost' IDENTIFIED BY 'geheim';
   GRANT SELECT, INSERT, UPDATE, DELETE ON amivcs.* TO 'amivcs'@'localhost';"
 
-cd /var/www/amivcs
-sudo -u apache php bin/amivcs-admin.php user:add --admin bob
-
 sudo systemctl reload httpd
+# Sign in at https://amivcs.example.com/web.php as admin / 12345,
+# set a new password, create the user bob under "Users".
 curl -u bob:geheim "https://amivcs.example.com/api.php?action=status"
 # -&gt; {"status":"ok","version":"0.1"}</pre>
 
@@ -907,7 +906,7 @@ curl -u bob:geheim "https://amivcs.example.com/api.php?action=status"
 <p>The clients then only need the remote URL of a repository,
 e.g. <code>https://amivcs.example.com/projekt</code>.
 Repositories are created on the first <code>amivcs push &lt;url&gt;</code>
-or in the web interface. The administrator creates further users in the
+or in the web interface. The administrator (admin) creates the users in the
 web interface.
 Backup: back up the database <strong>and</strong> the storage directory
 together.</p>
@@ -935,7 +934,9 @@ public/private, default branch, delete.</li>
 <li><strong>Personal settings</strong>: profile, password,
 app passwords (one per device, individually revocable – enter instead of the
 account password at login).</li>
-<li><strong>Users</strong> (administrators only).</li>
+<li><strong>Users</strong> (management account <code>admin</code> only): create,
+reset passwords – optionally forcing a change at the next login –, lock, delete.
+<code>admin</code> has no repositories of its own.</li>
 </ul>
 <p>Public repositories are visible to everyone, even without an account (start page and
 <em>Entdecken</em> (Explore)); private ones are invisible to everyone else. Clone, push and

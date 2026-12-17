@@ -5,7 +5,7 @@
  * AmiCloud). Als Benutzer des Webservers aufrufen, damit geloeschte
  * Speicherordner die richtigen Rechte haben:
  *
- *   sudo -u apache php bin/amivcs-admin.php user:add --admin ronny
+ *   sudo -u apache php bin/amivcs-admin.php user:add ronny
  *
  * Der Ordner bin/ ist per .htaccess fuer den Browser gesperrt. */
 if (PHP_SAPI !== 'cli') {
@@ -36,10 +36,11 @@ AmiVCS v{$GLOBALS['ver']} – Verwaltung
 
   user:list
   user:add [--admin] [--display=NAME] [--email=ADR] [--password-stdin] <name>
+                                           --admin: Verwaltungskonto (keine Daten, kein Client-Zugang)
   user:passwd [--password-stdin] [--keep-tokens] <name>
                                            widerruft auch die App-Passwörter
   user:revoke-tokens <name>                alle App-Passwörter widerrufen
-  user:admin <name> on|off
+  user:admin <name> on|off                 Verwaltungskonto ja/nein (on: Daten in der WebUI unsichtbar)
   user:disable <name>
   user:enable <name>
   user:delete [--yes] <name>               löscht auch alle Repositories
@@ -108,7 +109,7 @@ $stdinPw = isset($opts['password-stdin']);
 switch ($cmd) {
 case 'user:list':
     printf("%-20s %-24s %-6s %-6s %-6s %s\n", 'BENUTZER', 'ANZEIGENAME', 'ADMIN', 'AKTIV', 'REPOS', 'LETZTER LOGIN');
-    foreach (Users::all() as $u) {
+    foreach (Users::all(true) as $u) {
         printf("%-20s %-24s %-6s %-6s %-6d %s\n",
             $u['username'], mb_strimwidth($u['display_name'], 0, 24, '…', 'UTF-8'),
             $u['is_admin'] ? 'ja' : '-', $u['active'] ? 'ja' : 'nein',
@@ -119,7 +120,7 @@ case 'user:list':
 case 'repo:list':
     $owner = $pos[0] ?? null;
     printf("%-20s %-30s %-11s %-9s %s\n", 'BESITZER', 'REPOSITORY', 'SICHTBAR', 'BRANCHES', 'LETZTER PUSH');
-    foreach (Users::all() as $u) {
+    foreach (Users::all(true) as $u) {
         if ($owner !== null && strcasecmp($owner, $u['username']) !== 0) {
             continue;
         }

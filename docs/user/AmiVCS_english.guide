@@ -1212,9 +1212,11 @@ Short version (details: INSTALL.md in the server package):
        AMIVCS_ALLOW_HTTP    only for local tests, never in production
   4. Create the database: import sql/schema.sql, create the DB
      user.
-  5. Create the first administrator (the password is prompted for):
-       sudo -u apache php bin/amivcs-admin.php user:add --admin bob
-     He creates further users in the web interface.
+  5. Sign in to the web interface https://amivcs.example.com/web.php
+     as admin with the password 12345 and set a new password right
+     away. Then create the users under "Users" (e.g. bob). admin is
+     a pure management account without repositories and cannot be
+     used by the programs.
   6. Test:
        curl -u bob:geheim
          "https://amivcs.example.com/api.php?action=status"
@@ -1256,7 +1258,9 @@ with the same credentials as for the clients' login. The "Klonen"
   - Settings (owner only): description, public or private, default
     branch, delete.
   - Personal settings: profile, password, app passwords.
-  - User management for administrators.
+  - User management for the management account admin (create,
+    reset passwords, lock, delete); admin has no repositories of
+    its own.
 
 Public repositories are visible to everyone, even without an account;
 private ones are invisible to others. clone, push and pull always

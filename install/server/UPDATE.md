@@ -15,9 +15,9 @@ in der Reihenfolge ihrer Nummer, **vor** dem Kopieren der neuen Dateien.
 
 | Server bisher | einspielen |
 |---|---|
-| 0.13 bis @VERSION@ | nichts |
-| 0.1 bis 0.12 | `migrate_003.sql` |
-| älter als 0.1 | `migrate_001.sql`, `migrate_002.sql`, `migrate_003.sql` |
+| 0.13 | `migrate_004.sql` |
+| 0.1 bis 0.12 | `migrate_003.sql`, `migrate_004.sql` |
+| älter als 0.1 | `migrate_001.sql` bis `migrate_004.sql` |
 
 Ob eine Migration schon eingespielt ist, zeigt die Abfrage oben in der
 jeweiligen Datei:
@@ -27,9 +27,10 @@ jeweiligen Datei:
 | `migrate_001.sql` | `SHOW COLUMNS FROM users LIKE 'is_admin';` eine Zeile liefert |
 | `migrate_002.sql` | `SHOW CREATE TABLE refs;` `name` als `varbinary(191)` zeigt |
 | `migrate_003.sql` | `SELECT COUNT(*) FROM refs WHERE oid = '';` `0` liefert |
+| `migrate_004.sql` | `SHOW COLUMNS FROM users LIKE 'must_change_pw';` eine Zeile liefert |
 
-`migrate_001.sql` und `migrate_002.sql` lassen sich nicht zweimal
-einspielen; `migrate_003.sql` räumt nur auf und schadet auch doppelt nicht.
+`migrate_001.sql`, `migrate_002.sql` und `migrate_004.sql` lassen sich
+nicht zweimal einspielen; `migrate_003.sql` räumt nur auf und schadet auch doppelt nicht.
 
 ## Schritt für Schritt
 
@@ -44,6 +45,7 @@ einspielen; `migrate_003.sql` räumt nur auf und schadet auch doppelt nicht.
    sudo mysql amivcs < server/sql/migrate_001.sql
    sudo mysql amivcs < server/sql/migrate_002.sql
    sudo mysql amivcs < server/sql/migrate_003.sql
+   sudo mysql amivcs < server/sql/migrate_004.sql
    ```
 3. **Dateien kopieren.** Das Archiv enthält keine `config.php`, die
    vorhandene bleibt erhalten. `server/.` mit Punkt, damit die
@@ -60,6 +62,20 @@ einspielen; `migrate_003.sql` räumt nur auf und schadet auch doppelt nicht.
    ```
 
 ## Was sich mit @VERSION@ ändert
+
+- **Eigenes Verwaltungskonto `admin` (`migrate_004.sql`).** Ein Administrator ist ein **reines Verwaltungskonto**: Er legt
+  Benutzer an und verwaltet sie, hat aber selbst keine Repositories, sieht in der
+  Weboberfläche nur *Benutzer* und *Einstellungen* und kann sich mit keinem
+  Programm (`api.php`) verbinden. Normale Benutzer sind nie Administratoren.
+  Die Migration legt `admin` mit dem Passwort **`12345`** an; gleich nach
+  dem Update unter `/web.php` anmelden, die Weboberfläche verlangt sofort
+  ein eigenes Passwort. **Alle bisherigen Administratoren werden zu
+  normalen Benutzern** und behalten ihre Repositories. Gibt es schon einen
+  Benutzer `admin`, bleibt er ein normaler Benutzer; dann mit
+  `bin/amivcs-admin.php user:add --admin <name>` ein Verwaltungskonto
+  anlegen. Neue Benutzer lassen sich mit dem Zwang anlegen, das
+  Startpasswort beim ersten Web-Login zu ersetzen; die Programme sind
+  davon nicht betroffen.
 
 - **Tags:** Der Server nimmt jetzt auch `refs/tags/<name>` an
   (`amivcs push --tags`). Tags lassen sich anlegen und löschen, aber nicht

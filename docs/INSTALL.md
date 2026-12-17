@@ -279,11 +279,11 @@ sudo mysql < /var/www/amivcs/sql/schema.sql
 sudo mysql -e "CREATE USER 'amivcs'@'localhost' IDENTIFIED BY 'geheim';
   GRANT SELECT, INSERT, UPDATE, DELETE ON amivcs.* TO 'amivcs'@'localhost';"
 
-# 6. Ersten Administrator anlegen (Passwort wird ohne Echo abgefragt):
-cd /var/www/amivcs
-sudo -u apache php bin/amivcs-admin.php user:add --admin bob
-
 sudo systemctl reload httpd
+
+# 6. Im Browser https://amivcs.example.com/web.php als "admin" mit dem
+#    Passwort "12345" anmelden, sofort ein eigenes Passwort festlegen
+#    und unter "Benutzer" die Benutzer anlegen.
 ```
 
 `config.php` – alle Einstellungen:
@@ -341,18 +341,27 @@ in den Repository-Einstellungen lassen sie sich öffentlich schalten – dann
 kann jeder sie im Browser ansehen und als ZIP laden. `clone`, `push` und
 `pull` bleiben immer dem Eigentümer vorbehalten.
 
-Benutzer verwaltet der Administrator in der Weboberfläche (Benutzermenü →
-*Benutzer*) oder mit `bin/amivcs-admin.php` (`user:list`, `user:add`,
+Der Administrator `admin` (von `schema.sql` angelegt, Startpasswort `12345`,
+das die Weboberfläche beim ersten Login ersetzen lässt) ist ein **reines
+Verwaltungskonto**: Er legt Benutzer an und verwaltet sie, hat aber selbst keine Repositories, sieht in der
+Weboberfläche nur *Benutzer* und *Einstellungen* und kann sich mit keinem
+Programm (`api.php`) verbinden. Normale Benutzer sind nie Administratoren.
+Er verwaltet die Benutzer in der Weboberfläche (*Benutzer*: anlegen –
+wahlweise mit Zwang, das Startpasswort beim ersten Web-Login zu ersetzen –,
+Passwort zurücksetzen, deaktivieren, löschen). Auf der Kommandozeile geht
+dasselbe mit `bin/amivcs-admin.php` (`user:list`, `user:add [--admin]`,
 `user:passwd`, `user:admin <name> on|off`, `user:disable`, `user:enable`,
-`user:delete`, `repo:list`), immer als `sudo -u apache php …`. Für die
+`user:delete`, `repo:list`), immer als `sudo -u apache php …`;
+`user:passwd admin` hilft, wenn das admin-Passwort vergessen ist. Für die
 Clients empfiehlt sich je Gerät ein **App-Passwort** (Weboberfläche →
 *Persönliche Einstellungen*). Nach 5 Fehlversuchen pro Benutzer und IP
 sperrt der Server 15 Minuten (HTTP 429).
 
-**Nachrüsten einer bestehenden Installation:** `sql/migrate_001.sql` und `sql/migrate_002.sql` als
+**Nachrüsten einer bestehenden Installation:** `sql/migrate_001.sql` bis `sql/migrate_004.sql` als
 MariaDB-root einspielen (der Datenbankbenutzer `amivcs` darf kein
-`ALTER`), danach einen vorhandenen Benutzer zum Administrator machen:
-`sudo -u apache php bin/amivcs-admin.php user:admin bob on`.
+`ALTER`). `migrate_004.sql` legt das Verwaltungskonto `admin` (Passwort
+`12345`, beim ersten Login zu ändern) an und macht alle bisherigen
+Administratoren zu normalen Benutzern.
 Die vollständige Anleitung zum Aktualisieren (welche Migrationen von
 welcher Fassung aus nötig sind, Sicherung, Prüfen, Zurück) liegt jedem
 Server-Paket als **`UPDATE.md`** bei.

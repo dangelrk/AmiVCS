@@ -85,7 +85,7 @@
         f.display_name.value = u.display_name;
         f.email.value = u.email;
         f.password.value = '';
-        f.is_admin.checked = u.is_admin;
+        f.must_change.checked = true;
         f.active.checked = u.active;
         $('[data-username]', dlgEdit).textContent = u.username;
         dlgEdit.showModal();

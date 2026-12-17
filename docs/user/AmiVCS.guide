@@ -1215,9 +1215,11 @@ Kurzfassung (Einzelheiten: INSTALL.md im Server-Paket):
        AMIVCS_ALLOW_HTTP    nur für lokale Tests, nie produktiv
   4. Datenbank anlegen: sql/schema.sql einspielen, DB-Benutzer
      anlegen.
-  5. Ersten Administrator anlegen (Passwort wird abgefragt):
-       sudo -u apache php bin/amivcs-admin.php user:add --admin bob
-     Weitere Benutzer legt er in der Web-Oberfläche an.
+  5. In der Web-Oberfläche https://amivcs.example.com/web.php als
+     admin mit dem Passwort 12345 anmelden und sofort ein eigenes
+     Passwort festlegen. Danach unter "Benutzer" die Benutzer
+     anlegen (z. B. bob). admin ist ein reines Verwaltungskonto
+     ohne Repositories und ohne Zugang für die Programme.
   6. Test:
        curl -u bob:geheim
          "https://amivcs.example.com/api.php?action=status"
@@ -1259,7 +1261,9 @@ Dialog "Klonen" eines Repositorys zeigt die fertige Zeile
   - Einstellungen (nur Eigentümer): Beschreibung, öffentlich oder
     privat, Standard-Branch, Löschen.
   - Persönliche Einstellungen: Profil, Passwort, App-Passwörter.
-  - Benutzerverwaltung für Administratoren.
+  - Benutzerverwaltung für das Verwaltungskonto admin (anlegen,
+    Passwort zurücksetzen, sperren, löschen); admin hat keine
+    eigenen Repositories.
 
 Öffentliche Repositories sieht jeder, auch ohne Konto; private sind
 für andere unsichtbar. clone, push und pull bleiben immer dem

@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS users (
     email         VARCHAR(255) NOT NULL DEFAULT '',
     is_admin      TINYINT(1)   NOT NULL DEFAULT 0,
     last_login    DATETIME     NULL DEFAULT NULL,
-    session_epoch INT UNSIGNED NOT NULL DEFAULT 0     -- ++ macht Web-Sessions ungueltig
+    session_epoch INT UNSIGNED NOT NULL DEFAULT 0,    -- ++ macht Web-Sessions ungueltig
+    must_change_pw TINYINT(1)  NOT NULL DEFAULT 0     -- Passwortwechsel beim naechsten Web-Login (migrate_004)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- v1 has no shared/team repositories (docs/adr/09_ADR_VCS_Design.md) --
@@ -89,5 +90,8 @@ CREATE TABLE IF NOT EXISTS auth_failures (
     KEY idx_ip_scope_at (ip, scope, at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Ersten Admin anlegen (nicht per SQL):
---   sudo -u apache php bin/amivcs-admin.php user:add --admin <name>
+-- Verwaltungskonto (migrate_004): admin / 12345, muss beim ersten Login
+-- geaendert werden. Es hat keine Repositories und keinen Client-Zugang;
+-- alle Benutzer legt es danach in der Weboberflaeche unter "Benutzer" an.
+INSERT IGNORE INTO users (username, pass_hash, display_name, is_admin, must_change_pw)
+    VALUES ('admin', '$2y$10$eLu2XqxUcynB1V/uhO4GUeynzMde/VrC.tAEMIu.MQiYlRqqWHJ7q', 'Administrator', 1, 1);

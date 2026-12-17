@@ -77,6 +77,11 @@ class Auth
             Throttle::clear($user);
         }
         Throttle::unlock($user);
+        /* Verwaltungskonten (is_admin) sind nur fuer die Weboberflaeche da
+         * und haben keine Daten -- kein Client darf sich damit verbinden. */
+        if ((int)$row['is_admin']) {
+            Response::error(403, 'Administrator accounts cannot be used by clients');
+        }
         self::setUser($row);
     }
 

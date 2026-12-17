@@ -11,11 +11,16 @@ function renderLayout(string $title, string $active, string $body, string $query
     $u       = Auth::$user;
     $name    = $u ? Users::displayName($u) : '';
     $flashes = takeFlashes();
+    /* Verwaltungskonto: keine Repositories -- weder Repo-Navigation noch
+     * Suche, nur Benutzer und Einstellungen */
+    $admin   = $u && Auth::$is_admin;
     $nav = [];
-    if ($u) {
+    if ($u && !$admin) {
         $nav['repos'] = ['repo', 'Meine Repositories', webUrl()];
     }
-    $nav['explore'] = ['globe', 'Entdecken', webUrl(['view' => 'explore'])];
+    if (!$admin) {
+        $nav['explore'] = ['globe', 'Entdecken', webUrl(['view' => 'explore'])];
+    }
 ?><!DOCTYPE html>
 <html lang="de">
 <head>
@@ -33,11 +38,13 @@ function renderLayout(string $title, string $active, string $body, string $query
     <img src="/logo.svg" alt="" width="30" height="28">
     <span><span class="c-ami">Ami</span><span class="c-cloud">VCS</span></span>
   </a>
+  <?php if (!$admin): ?>
   <form class="appbar-search" method="get" action="/web.php" role="search">
     <input type="hidden" name="view" value="explore">
     <?= icon('search') ?>
     <input type="search" name="q" value="<?= h($query) ?>" placeholder="Öffentliche Repositories suchen …" aria-label="Repositories suchen">
   </form>
+  <?php endif; ?>
   <?php if ($u): ?>
   <div class="usermenu">
     <button type="button" class="avatar-btn" aria-haspopup="menu" aria-expanded="false" data-menu="usermenu">
@@ -124,6 +131,52 @@ function renderLogin(string $error): void
       <button type="submit">Anmelden</button>
     </form>
     <p class="login-alt"><a href="<?= h(webUrl(['view' => 'explore'])) ?>">Öffentliche Repositories ansehen</a></p>
+  </div>
+</body>
+</html>
+<?php
+}
+
+/* Erzwungener Passwortwechsel (must_change_pw): Seite im Stil der
+ * Anmeldung, ohne Navigation -- vorher geht nichts anderes. */
+function renderForcePassword(string $error): void
+{
+?><!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Passwort ändern – AmiVCS</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="<?= h(cssUrl()) ?>">
+</head>
+<body class="login-page">
+  <div class="login-box">
+    <a href="/" class="login-logo"><img src="/logo.svg" alt="" width="96" height="89"></a>
+    <h1><span class="c-ami">Ami</span><span class="c-cloud">VCS</span></h1>
+    <p class="login-note">Hallo <?= h(Auth::$username) ?>, bitte legen Sie jetzt ein eigenes Passwort fest
+      (mindestens 8 Zeichen).</p>
+    <?php if ($error !== ''): ?>
+      <div class="msg-error"><?= h($error) ?></div>
+    <?php endif; ?>
+    <form method="post" action="/web.php">
+      <?= csrfField() ?><input type="hidden" name="do" value="password_forced">
+      <input type="text" name="username" value="<?= h(Auth::$username) ?>" autocomplete="username" hidden>
+      <label>Bisheriges Passwort
+        <input type="password" name="current" required autofocus autocomplete="current-password">
+      </label>
+      <label>Neues Passwort
+        <input type="password" name="new" required minlength="8" autocomplete="new-password">
+      </label>
+      <label>Neues Passwort wiederholen
+        <input type="password" name="new2" required minlength="8" autocomplete="new-password">
+      </label>
+      <button type="submit">Passwort ändern</button>
+    </form>
+    <form method="post" action="/web.php" class="login-alt">
+      <?= csrfField() ?><input type="hidden" name="do" value="logout">
+      <button type="submit" class="link-btn">Abmelden</button>
+    </form>
   </div>
 </body>
 </html>
