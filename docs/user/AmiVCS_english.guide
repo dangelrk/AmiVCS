@@ -1220,7 +1220,7 @@ Short version (details: INSTALL.md in the server package):
   6. Test:
        curl -u bob:geheim
          "https://amivcs.example.com/api.php?action=status"
-     returns {"status":"ok","version":"0.1"}.
+     returns {"status":"ok","version":"0.13"}.
 
 The clients then only need the remote URL of a repository:
 

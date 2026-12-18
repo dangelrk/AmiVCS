@@ -92,8 +92,9 @@ nicht zweimal einspielen; `migrate_003.sql` räumt nur auf und schadet auch dopp
 - Behoben: Das Ändern des Standard-Branches in den Repository-Einstellungen
   brach mit einem PHP-Fehler ab.
 
-Die Schnittstellen-Version in `status` bleibt `0.1`. Ein Programm ab 0.13
-erkennt einen alten Server daran, dass er Tags mit „Invalid ref name“
+`status` und die Fußzeile der Weboberfläche nennen jetzt die Version des
+Servers (@VERSION@); bisher stand dort immer `0.1`, auch bei neueren Servern. Ein
+Programm ab 0.13 erkennt einen alten Server daran, dass er Tags mit „Invalid ref name“
 ablehnt, und sagt das so.
 
 ## Zurück zur alten Fassung

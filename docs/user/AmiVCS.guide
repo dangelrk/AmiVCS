@@ -1223,7 +1223,7 @@ Kurzfassung (Einzelheiten: INSTALL.md im Server-Paket):
   6. Test:
        curl -u bob:geheim
          "https://amivcs.example.com/api.php?action=status"
-     liefert {"status":"ok","version":"0.1"}.
+     liefert {"status":"ok","version":"0.13"}.
 
 Die Clients brauchen dann nur noch die Remote-URL eines Repositorys:
 

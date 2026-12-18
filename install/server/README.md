@@ -28,5 +28,5 @@ diesem Ordner: sichern, die nötigen Datenbank-Migrationen einspielen (eine
 Tabelle dort sagt, welche), Dateien kopieren, prüfen – und was sich mit
 dieser Version am Verhalten ändert.
 
-Die Versionsnummer in der Antwort von `status` (`"version":"0.1"`) ist die
-Version der Server-Schnittstelle, nicht die der Programme.
+Die Versionsnummer in der Antwort von `status` (`"version":"@VERSION@"`) und in
+der Fußzeile der Weboberfläche ist die des Servers, gleich der der Programme.

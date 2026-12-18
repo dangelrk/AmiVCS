@@ -4,7 +4,8 @@
 if (!defined('AMIVCS_SERVER')) { http_response_code(403); exit; }
 
 /* Central app version -- change here, NOT in config.php (a per-deployment
- * settings file). Guard mirrors AmiCloud's Version.php. */
+ * settings file). Always equal to AC_VERSION (core/libcloudcore/include/
+ * cloudcore/version.h); "make server-release" refuses to build otherwise. Guard mirrors AmiCloud's Version.php. */
 if (!defined('AMIVCS_VERSION')) {
-    define('AMIVCS_VERSION', '0.1');
+    define('AMIVCS_VERSION', '0.13');
 }
