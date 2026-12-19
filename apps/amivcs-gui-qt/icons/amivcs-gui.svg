@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="AmiVCS">
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+  <!-- Copyright (C) 2026 Ronny Krueger -->
+  <!-- Plakette mit Zweigen ueber einer Versionsliste -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a3766"/>
+      <stop offset="1" stop-color="#141b33"/>
+    </linearGradient>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="0" y1="176" x2="0" y2="616">
+      <stop offset="0" stop-color="#7cb8ff"/>
+      <stop offset=".45" stop-color="#3c7fe0"/>
+      <stop offset="1" stop-color="#2050a8"/>
+    </linearGradient>
+    <linearGradient id="case" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6f7fa"/>
+      <stop offset="1" stop-color="#b4bac8"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+  <rect x="196" y="560" width="632" height="264" rx="34" fill="url(#case)" stroke="#0d1530" stroke-width="14"/>
+  <g>
+    <circle cx="262" cy="690" r="20" fill="#f29b26"/>
+    <rect x="308" y="679" width="420" height="22" rx="11" fill="#39456b"/>
+    <circle cx="262" cy="756" r="20" fill="#2fae5a"/>
+    <rect x="308" y="745" width="330" height="22" rx="11" fill="#39456b"/>
+  </g>
+  <circle cx="512" cy="396" r="242" fill="#0d1530"/>
+  <circle cx="512" cy="396" r="214" fill="url(#blue)"/>
+  <path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="18" stroke-linecap="round" d="M332 428 A183 183 0 0 1 356 300"/>
+  <g transform="translate(522 400) scale(1.04)">
+    <path fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round" d="M-70 100 V-100 M-70 64 C-70 -10 76 26 76 -62"/>
+    <g fill="#2f6fd0" stroke="#fff" stroke-width="28"><circle cx="-70" cy="-104" r="30"/><circle cx="-70" cy="104" r="30"/><circle cx="76" cy="-92" r="30"/></g>
+  </g>
+</svg>

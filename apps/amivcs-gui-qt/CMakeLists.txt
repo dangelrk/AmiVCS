@@ -12,13 +12,15 @@
 #   cmake -S apps/amivcs-gui-qt -B build/amivcs-gui-qt
 #   cmake --build build/amivcs-gui-qt
 # (or simply "make qt" in the project root, see docs/BUILD.md)
-# Output: <repo-root>/bin/pc/amivcs-gui (shared top-level bin dir)
+# Output: <repo-root>/bin/pc/amivcs-gui (shared top-level bin dir); on macOS
+#         "AmiVCS GUI.app" there and amivcs-gui as a launcher script
 cmake_minimum_required(VERSION 3.16)
 project(amivcs-gui LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
 # No .ui files -- AUTOUIC would misinterpret our ui_hooks.h include as a
 # "ui_<name>.h generated from <name>.ui", same reason amicloud-commander-qt
 # leaves it off.
@@ -81,6 +83,7 @@ add_custom_target(amivcs_gui_build_libs
 )
 
 add_executable(amivcs-gui
+    icons/icons.qrc
     src/main.cpp
     src/mainwindow.cpp
     src/logtablemodel.cpp
@@ -111,3 +114,35 @@ set_target_properties(amivcs-gui PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../bin/pc
     WIN32_EXECUTABLE ON
 )
+
+# Program icon (icons/, made by core/tools/mkappicon.py). macOS: a bundle
+# "AmiVCS GUI.app", plus a launcher script under the old name for the shell.
+if(WIN32)
+    target_sources(amivcs-gui PRIVATE icons/amivcs-gui.rc)
+    # windres looks for the .ico in the include paths, not next to the .rc
+    target_include_directories(amivcs-gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/icons)
+elseif(APPLE)
+    set(APP_ICON ${CMAKE_CURRENT_SOURCE_DIR}/icons/amivcs-gui.icns)
+    set_source_files_properties(${APP_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    target_sources(amivcs-gui PRIVATE ${APP_ICON})
+    file(STRINGS ${LIBS_DIR}/libcloudcore/include/cloudcore/version.h AC_VERSION_LINE
+         REGEX "#define AC_VERSION ")
+    string(REGEX REPLACE ".*\"([^\"]+)\".*" "\\1" AC_VERSION "${AC_VERSION_LINE}")
+    set_target_properties(amivcs-gui PROPERTIES
+        MACOSX_BUNDLE ON
+        OUTPUT_NAME "AmiVCS GUI"
+        MACOSX_BUNDLE_BUNDLE_NAME "AmiVCS GUI"
+        MACOSX_BUNDLE_GUI_IDENTIFIER de.planet-rk.amivcs-gui
+        MACOSX_BUNDLE_ICON_FILE amivcs-gui.icns
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${AC_VERSION}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${AC_VERSION}"
+        MACOSX_BUNDLE_COPYRIGHT "© 2026 Ronny Krueger, GPL-3.0-or-later"
+    )
+    # the linker signs only the program; with the icon the bundle needs its own
+    add_custom_command(TARGET amivcs-gui POST_BUILD
+        COMMAND codesign --force --sign - "$<TARGET_BUNDLE_DIR:amivcs-gui>"
+        COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/icons/launcher-macos.sh
+                ${ROOT_DIR}/bin/pc/amivcs-gui
+        VERBATIM
+    )
+endif()

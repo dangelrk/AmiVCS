@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=AmiVCS GUI
+GenericName=Version Control
+Comment=AmiVCS version control
+Comment[de]=Versionsverwaltung AmiVCS
+Exec=amivcs-gui
+Icon=amivcs-gui
+Terminal=false
+Categories=Qt;Development;RevisionControl;

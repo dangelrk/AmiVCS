@@ -197,7 +197,10 @@ make install DESTDIR=/tmp/paket      # für Paketbau
 ```
 
 `make install` kopiert alle Programme aus `bin/pc/` (`amivcs`,
-`amivcs-gui`). Alternativ die Dateien einfach von Hand an einen Ort im
+`amivcs-gui`), unter macOS auch `AmiVCS GUI.app`, unter Linux dazu
+Startmenü-Eintrag und Symbole nach `share/`. Per Doppelklick oder aus dem
+Startmenü gestartet fragt die Oberfläche nach dem Verzeichnis des
+Repositorys. Alternativ die Dateien einfach von Hand an einen Ort im
 `PATH` kopieren.
 
 Konfiguration:

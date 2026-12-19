@@ -38,7 +38,7 @@ Alle Ziele werden im Projektverzeichnis aufgerufen (`make help` zeigt sie):
 | Ziel | Wirkung |
 |---|---|
 | `make pc` | Kommandozeilenprogramm `amivcs` für den Host → `bin/pc/` |
-| `make qt` | Qt-6-Oberfläche `amivcs-gui` per CMake (Build-Ordner `build/amivcs-gui-qt/`) → `bin/pc/` |
+| `make qt` | Qt-6-Oberfläche `amivcs-gui` per CMake (Build-Ordner `build/amivcs-gui-qt/`) → `bin/pc/`; macOS: `AmiVCS GUI.app` mit Startskript `amivcs-gui` |
 | `make amiga` | Amiga-Programme `amivcs`, `amivcs-gui`, `AmiVCSConfig` per vbcc-Cross-Compiler → `bin/amiga/` |
 | `make dist-amiga` | baut `make amiga` und legt die Installationsschublade `build/dist/AmiVCS/` mit Icons an, dazu `build/AmiVCS.lha` |
 | `make release` | wie `dist-amiga`, dazu `build/release/AmiVCS-<version>.lha` und `.readme` |
@@ -58,6 +58,11 @@ make -C apps/amivcs-gui-mui -f Makefile.amiga-cross
 make -C apps/amivcs-prefs -f Makefile.amiga-cross
 cmake -S apps/amivcs-gui-qt -B build/amivcs-gui-qt && cmake --build build/amivcs-gui-qt
 ```
+
+Die Programmsymbole liegen fertig unter `apps/amivcs-gui-qt/icons/`: `.icns` (macOS),
+`.ico` mit `.rc` (Windows, landet in der `.exe`), `png/` und `.desktop`
+(Linux). Nach einer Änderung an der `.svg` erzeugt `core/tools/mkappicon.py`
+sie neu (nur macOS, Python mit Pillow).
 
 Build-Ausgaben: Programme in `bin/pc/` bzw. `bin/amiga/`, statische
 PC-Bibliotheken in `lib/pc/`, Objektdateien in `obj/…` je Komponente,

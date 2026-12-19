@@ -1,0 +1,2 @@
+// Windows: first icon of the program = its symbol in Explorer and taskbar
+IDI_ICON1 ICON "amivcs-gui.ico"
