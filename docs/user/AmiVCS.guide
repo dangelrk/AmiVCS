@@ -207,6 +207,20 @@ Danach Name und E-Mail eintragen, falls noch nicht geschehen
 
 @{" Zurück " link Voraussetzungen}  @{" Index " link Main}
 @{" Weiter " link InstManuell}
+
+@{b}Icons für andere Auflösungen@{ub}
+
+Die Programm-Icons sind für 640x256 gezeichnet. Andere Fassungen
+liegen in der Schublade Icons:
+
+  Icons/640x512   vier Farben, für Interlace und Grafikkarte
+  Icons/RTG       in Farbe, ab OS 3.5 (icon.library 44)
+
+Zum Austauschen über das vorhandene Icon kopieren, zum Beispiel:
+
+  Copy Icons/RTG/AmiVCSConfig.info SYS:Prefs/
+
+Eigene Tooltypes und die Position des alten Icons gehen dabei verloren.
 @endnode
 
 @node InstManuell "Manuelle Installation"

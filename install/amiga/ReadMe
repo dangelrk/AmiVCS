@@ -25,6 +25,7 @@ Contents of the drawer
   Install-Datei         helper script of the shell variant
   Uninstall-AmiVCS   uninstall script (icon or Execute)
   ReadMe             this file
+  Icons/             program icons for 640x512 and in colour (RTG)
   LICENSE            GNU General Public License, version 3
   THIRD-PARTY-NOTICES  license of the third-party component Parson (MIT)
   C/amivcs           command line client
@@ -102,6 +103,7 @@ Inhalt der Schublade
   Install-Datei         Hilfsskript der Shell-Variante
   Uninstall-AmiVCS   Deinstallationsskript (Icon oder Execute)
   ReadMe             diese Datei
+  Icons/             Programm-Icons für 640x512 und in Farbe (RTG)
   LICENSE            GNU General Public License, Version 3
   THIRD-PARTY-NOTICES  Lizenz der Fremdkomponente Parson (MIT)
   C/amivcs           Kommandozeilen-Client

@@ -210,6 +210,20 @@ Then enter your name and e-mail, if not done yet
 
 @{" Back " link Voraussetzungen}  @{" Index " link Main}
 @{" Next " link InstManuell}
+
+@{b}Icons for other resolutions@{ub}
+
+The program icons are drawn for 640x256. Other versions are in the
+drawer Icons:
+
+  Icons/640x512   four colours, for interlace and graphics cards
+  Icons/RTG       in colour, OS 3.5 and up (icon.library 44)
+
+To change an icon, copy the new one over it, for example:
+
+  Copy Icons/RTG/AmiVCSConfig.info SYS:Prefs/
+
+Your own tooltypes and the position of the old icon are lost.
 @endnode
 
 @node InstManuell "Manual installation"
