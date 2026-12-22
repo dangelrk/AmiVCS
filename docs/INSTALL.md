@@ -188,7 +188,14 @@ bleiben dabei selbstverständlich erhalten.
 
 ## 2. PC (macOS, Linux, Windows)
 
-Nach `make pc` (und ggf. `make qt`):
+**Windows:** `AmiVCS-Setup-<version>.exe` starten (selbst bauen:
+[BUILD.md](BUILD.md#windows-installer)). Oberfläche, Kommandozeilenprogramm,
+Handbücher, Verknüpfungen, Kontextmenü und `PATH` sind einzeln wählbar.
+Deinstalliert wird über die Windows-Einstellungen; `.amivcsconfig` und die
+Repositorys bleiben erhalten. Das Setup ist nicht signiert, Windows warnt
+deshalb eventuell vor dem Start.
+
+**macOS und Linux**, nach `make pc` (und ggf. `make qt`):
 
 ```sh
 sudo make install                    # nach /usr/local/bin

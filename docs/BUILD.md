@@ -164,6 +164,28 @@ windeployqt --release --no-translations amivcs-gui.exe
 Die globale Konfiguration liegt unter Windows in
 `%USERPROFILE%\.amivcsconfig`.
 
+Alles auf einmal (libcurl, Programme, Installer) erledigt
+`scripts/windows/build_all.sh AmiVCS` aus dem Schwesterprojekt AmiCloud;
+was dafür auf einem neuen Rechner nötig ist, steht dort in
+[docs/BUILD-WINDOWS.md](https://github.com/dangelrk/AmiCloud/blob/main/docs/BUILD-WINDOWS.md).
+
+### Windows-Installer
+
+`install/windows/make_setup.sh` baut aus den fertigen Programmen
+`build/release/AmiVCS-Setup-<version>.exe`. Gebraucht wird dazu
+[Inno Setup 7](https://jrsoftware.org/isinfo.php); Aufruf in der Git-Bash
+mit demselben `PATH` wie oben:
+
+```sh
+CURL_LICENSE=/c/winbuild/curl-8.23.0/COPYING sh install/windows/make_setup.sh
+```
+
+Oberfläche, Kommandozeilenprogramm und Handbücher sind einzeln wählbar,
+ebenso Verknüpfungen, der Kontextmenü-Eintrag „Mit AmiVCS öffnen“ für
+Ordner und der `PATH`-Eintrag. Ohne Adminrechte wird für den aktuellen
+Benutzer installiert. Unbeaufsichtigt: `/VERYSILENT /COMPONENTS="gui,cli"
+/TASKS="startgui,path"` (Namen in `install/windows/AmiVCS.iss`).
+
 ## 4. Amiga: Cross-Compile mit vbcc
 
 Die Amiga-Programme werden mit **vbcc** für AmigaOS 3.x und eine
