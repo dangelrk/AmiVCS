@@ -59,7 +59,7 @@ AmiVCS/
   Examples/          config.example
 ```
 
-Archiv auspacken (z. B. `lha x AmiVCS-0.13.lha RAM:`). Zum Installieren in der Schublade das Icon **Install-AmiVCS** doppelt anklicken.
+Archiv auspacken (z. B. `lha x AmiVCS-0.14.lha RAM:`). Zum Installieren in der Schublade das Icon **Install-AmiVCS** doppelt anklicken.
 Es startet den Commodore-Installer (bei AmigaOS 3.2 in `SYS:System`, bei
 älteren Systemen von der Install-Diskette nach `C:` kopieren); in einer
 Shell geht dasselbe mit `Installer Install-AmiVCS`. Ohne Installer gibt es dasselbe als
@@ -328,7 +328,7 @@ Test:
 
 ```sh
 curl -u bob:geheim "https://amivcs.example.com/api.php?action=status"
-# -> {"status":"ok","version":"0.13"}
+# -> {"status":"ok","version":"0.14"}
 ```
 
 Danach:

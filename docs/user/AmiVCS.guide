@@ -1,5 +1,5 @@
 @database "AmiVCS.guide"
-@$VER: AmiVCS.guide 0.13 (13.12.2026)
+@$VER: AmiVCS.guide 0.14 (23.12.2026)
 @author "Ronny Krueger"
 @(c) "2026 Ronny Krueger, GPL-3.0-or-later"
 @wordwrap
@@ -1237,7 +1237,7 @@ Kurzfassung (Einzelheiten: INSTALL.md im Server-Paket):
   6. Test:
        curl -u bob:geheim
          "https://amivcs.example.com/api.php?action=status"
-     liefert {"status":"ok","version":"0.13"}.
+     liefert {"status":"ok","version":"0.14"}.
 
 Die Clients brauchen dann nur noch die Remote-URL eines Repositorys:
 
@@ -1523,6 +1523,18 @@ Schwesterprojekte:
 
 Versionsgeschichte
 ------------------
+
+Programmversion 0.14 (23.12.2026)
+  - Eigene Icons, dazu Fassungen für 640x512 und in Farbe
+    (Schublade Icons).
+  - Server: eigenes Verwaltungskonto admin ohne Repositories.
+    Bisherige Administratoren werden normale Benutzer; neue Benutzer
+    lassen sich zum Wechsel des Startpassworts zwingen
+    (migrate_004.sql, siehe UPDATE.md im Server-Paket).
+  - Der Server meldet seine richtige Version statt 0.1.
+  - PC: Setup für Windows, eigenes Programmsymbol. Unter Windows
+    bleiben nach switch und merge --abort keine leeren Ordner mehr
+    stehen.
 
 Programmversion 0.13 (13.12.2026)
   - Tags: "amivcs tag" listet Tags, benennt einen Commit (etwa v1.0),

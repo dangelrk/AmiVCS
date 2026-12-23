@@ -125,7 +125,7 @@
 <div class="wrap">
 
 <h1>AmiVCS</h1>
-<p class="subtitle">Manual – version control for the Amiga and the PC · As of 13.12.2026 (program version 0.13)</p>
+<p class="subtitle">Manual – version control for the Amiga and the PC · As of 23.12.2026 (program version 0.14)</p>
 
 <p>The programs' user interface is in German. This manual quotes their menus and messages verbatim, with an English gloss on first use.</p>
 
@@ -292,7 +292,7 @@ remain untouched.</p>
 
 <h2 id="installation-pc">3. Installing on the PC</h2>
 
-<p><strong>Windows:</strong> Run <code>AmiVCS-Setup-0.13.exe</code>. The graphical
+<p><strong>Windows:</strong> Run <code>AmiVCS-Setup-0.14.exe</code>. The graphical
 interface, the command line tool and the manuals can be selected
 individually, as can shortcuts, the entry “Open with AmiVCS” in the context
 menu of folders (Windows&nbsp;11: under “Show more options”) and adding
@@ -901,7 +901,7 @@ sudo systemctl reload httpd
 # Sign in at https://amivcs.example.com/web.php as admin / 12345,
 # set a new password, create the user bob under "Users".
 curl -u bob:geheim "https://amivcs.example.com/api.php?action=status"
-# -&gt; {"status":"ok","version":"0.13"}</pre>
+# -&gt; {"status":"ok","version":"0.14"}</pre>
 
 <table>
 <tr><th>Constant in <code>config.php</code></th><th>Meaning</th></tr>
@@ -1033,6 +1033,7 @@ Sister projects: AmiCloudCore, AmiCloud, AmiOwnCloud.</p>
 
 <table>
 <tr><th>Date</th><th>Change</th></tr>
+<tr><td>23.12.2026</td><td>Program version 0.14: server with a separate management account <code>admin</code> without repositories; existing administrators become normal users, new users can be forced to change their initial password (<code>migrate_004.sql</code>, see <code>UPDATE.md</code>). The server reports its real version instead of 0.1. Amiga: own icons, plus versions for 640x512 and in colour (drawer <code>Icons</code>). PC: setup for Windows and own program icon; started by a double-click, <code>amivcs-gui</code> asks for the directory. On Windows, <code>switch</code> and <code>merge --abort</code> no longer leave empty folders behind.</td></tr>
 <tr><td>13.12.2026</td><td>Program version 0.13: tags – <code>amivcs tag</code> lists tags, names a commit (e.g. <code>v1.0</code>), moves (<code>-f</code>) and deletes (<code>-d</code>) tags; a tag name works as <code>&lt;rev&gt;</code> everywhere; <code>push --tags</code> uploads tags, <code>push --delete-tag</code> deletes one on the server, <code>clone</code> and <code>pull</code> fetch them (needs the server 0.13 or newer). <code>checkout &lt;rev&gt;</code> brings a tag or an old commit in to look at it (<code>HEAD</code> detached, <code>switch</code> goes back). <code>log [&lt;rev&gt;]</code> shows the history starting at <code>&lt;rev&gt;</code>; commits carry their branches and tags, e.g. “(main, tag: v1.0)”. New: <code>amivcs blame</code> shows which commit last changed each line. amivcs-gui: <em>New Tag on Selected Commit…</em>, <em>Delete Tag…</em>, <em>Blame File…</em> and <em>Push with Tags</em>; the History shows tags. Web interface: tab <em>Tags</em>, tags in the branch selector and a <em>Blame</em> button for text files. <code>--porcelain-out</code>: new records <code>tag</code>, <code>blamecommit</code> and <code>blame</code>; <code>ref</code> now lists branches only. Built with AmiSSL 6.2 (OpenSSL 4); clone/push/pull now require AmiSSL 6.2 or newer, with an older AmiSSL the message is “AmiSSL 6 required (installed AmiSSL is too old)”. amivcs-gui (MUI): with a large screen font the header slipped under the tabs – fixed. Manual also in English (<code>AmiVCS_english.guide</code>, <code>AmiVCS-Manual.html</code>); the Installer asks which language it should install. amivcs-gui (MUI): input windows (branch, merge, clone, tag, blame) now show the question inside the window too; in the title alone it was cut off. Fixed: a second push right after the first (e.g. <code>push</code>, then <code>push --tags</code>) was refused by the server as a conflict although nothing had changed; the client no longer sends an unchanged branch (“is up to date”), and server 0.13 also accepts it from older clients.</td></tr>
 <tr><td>19.11.2026</td><td>Program version 0.11: diff and merge – text files are merged line by line, conflicts get markers as in git; new are <code>merge --abort</code>, <code>resolve --ours/--theirs</code>, <code>diff</code> and <code>show</code>, amivcs-gui shows diffs and open conflicts. Classic FFS (30 characters): <code>gc</code> could destroy a repository there because the pack and the index got the same name – fixed, old packs remain readable; <code>clone</code>, <code>switch</code>, <code>checkout</code>, <code>pull</code> and <code>merge</code> check before the first write whether all names fit on the volume; by default <code>commit</code> does not accept new names over 30 characters (Amiga mode, can be switched off per project with <code>amivcs config longnames on</code>, in AmiVCSConfig or amivcs-gui); <code>log -n &lt;Zahl&gt;</code> and <code>log --all</code> now also work in the normal output. Now requires AmiSSL 5.27 or newer (only for clone/push/pull). A file locked by another program (e.g. a log in RAM:) silently aborted <code>status</code>, <code>add</code> and amivcs-gui (amivcs-gui reported “kein Repository” (no repository)) – now a warning is given, the file is skipped or taken as unchanged, <code>add</code> no longer stages its deletion. amivcs-gui: “Working...” window with file, progress and cancel when staging, during Rescan and commit with -a; “Stage all” and “Stage selected” are considerably faster. <code>add .</code> stages everything like <code>add -A</code>.</td></tr>
 <tr><td>08.11.2026</td><td>Program version 0.10: remote URL per repository as in git (<code>clone</code>/<code>push</code>/<code>pull &lt;url&gt;</code>, <code>remote</code>), user and password are asked for when needed and, on request, remembered in the repository, author name and e-mail as in git (<code>config</code>, global or per repository, also for merge commits), <code>commit</code> without a name refuses; AmiVCSConfig replaces AMIVCSPrefs, <code>amivcs.cfg</code> is no longer read; <code>push</code> creates a missing repository even if the URL was set beforehand; amivcs-gui: login window, Repository &gt; Settings, remote URL in the header, Rescan really re-reads the working tree, windows remember their position</td></tr>
@@ -1053,7 +1054,7 @@ Sister projects: AmiCloudCore, AmiCloud, AmiOwnCloud.</p>
 </table>
 
 <footer>
-AmiVCS manual · As of 13.12.2026 · Amiga version:
+AmiVCS manual · As of 23.12.2026 · Amiga version:
 <code>AmiVCS.guide</code> (AmigaGuide) ·
 <a href="#">back to top</a>
 </footer>

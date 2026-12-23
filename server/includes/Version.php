@@ -7,5 +7,5 @@ if (!defined('AMIVCS_SERVER')) { http_response_code(403); exit; }
  * settings file). Always equal to AC_VERSION (core/libcloudcore/include/
  * cloudcore/version.h); "make server-release" refuses to build otherwise. Guard mirrors AmiCloud's Version.php. */
 if (!defined('AMIVCS_VERSION')) {
-    define('AMIVCS_VERSION', '0.13');
+    define('AMIVCS_VERSION', '0.14');
 }
