@@ -110,12 +110,12 @@ make qt QT_CMAKE_FLAGS="-DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/opt/qt6"
 
 ### Windows (nativ mit Qt/MinGW)
 
-Gebaut unter Windows 11 mit Qt 6.12.0 und dessen MinGW 15.1 (64 Bit). Es
+Gebaut unter Windows 11 mit Qt 6.12.1 und dessen MinGW 15.1 (64 Bit). Es
 entstehen native Windows-Programme; MSYS2 wird nicht gebraucht.
 
 Voraussetzungen:
 
-- **Qt** über den Qt Online Installer, mit „Qt 6.12 → MinGW 15.1.0 64-bit“
+- **Qt** über den Qt Online Installer, mit „Qt 6.12.1 → MinGW 15.1.0 64-bit“
   sowie unter „Build Tools“ „MinGW 15.1.0 64-bit“, „CMake“ und „Ninja“
 - **Git for Windows**: gebaut wird in der Git-Bash (die Makefiles brauchen
   `sh`, `sed` und `date`)
@@ -141,9 +141,9 @@ Voraussetzungen:
 Bauen in der Git-Bash:
 
 ```sh
-export PATH="/c/Qt/Tools/mingw1510_64/bin:/c/Qt/6.12.0/mingw_64/bin:/c/Qt/Tools/CMake_64/bin:/c/Qt/Tools/Ninja:$PATH"
+export PATH="/c/Qt/Tools/mingw1510_64/bin:/c/Qt/6.12.1/mingw_64/bin:/c/Qt/Tools/CMake_64/bin:/c/Qt/Tools/Ninja:$PATH"
 export CMAKE_GENERATOR=Ninja
-export CMAKE_PREFIX_PATH="C:/Qt/6.12.0/mingw_64;C:/winbuild/curl"
+export CMAKE_PREFIX_PATH="C:/Qt/6.12.1/mingw_64;C:/winbuild/curl"
 CURL=C:/winbuild/curl
 mingw32-make pc PKG_CF="-I$CURL/include -DCURL_STATICLIB" \
   PKG_LF="-L$CURL/lib -lcurl -lnormaliz -lbcrypt -ladvapi32 -lcrypt32 -lsecur32 -lws2_32 -liphlpapi"
