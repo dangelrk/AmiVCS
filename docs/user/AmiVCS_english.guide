@@ -1,5 +1,5 @@
 @database "AmiVCS_english.guide"
-@$VER: AmiVCS_english.guide 0.15 (31.12.2026)
+@$VER: AmiVCS_english.guide 0.16 (31.12.2026)
 @author "Ronny Krueger"
 @(c) "2026 Ronny Krueger, GPLv3"
 @wordwrap
@@ -1234,7 +1234,7 @@ Short version (details: INSTALL.md in the server package):
   6. Test:
        curl -u bob:geheim
          "https://amivcs.example.com/api.php?action=status"
-     returns {"status":"ok","version":"0.15"}.
+     returns {"status":"ok","version":"0.16"}.
 
 The clients then only need the remote URL of a repository:
 
@@ -1311,6 +1311,34 @@ see @{" Author and contact " link Autor}.
 
 Troubleshooting
 ---------------
+
+No connection: the Amiga's clock is wrong
+    The most common cause when suddenly nothing works anymore. Every
+    HTTPS connection checks the server's certificate, and that is
+    only valid for a certain period. If the clock shows 2021, for
+    example, it is "not yet valid", and the Amiga refuses the
+    connection.
+
+    What it looks like: a window says "the Amiga's clock seems to be
+    wrong", the Shell shows "the Amiga's clock is wrong". Up to
+    version 0.15 amivcs-gui only showed "network error".
+
+    Check: enter Date in the Shell.
+
+    Set the clock: with the program Time in the Prefs drawer (choose
+    Save there) or in the Shell, the month in the language of the
+    system:
+      Date 31-Dec-26 16:00
+      SetClock SAVE
+
+    Then try again, no reboot needed.
+
+    If the clock is wrong again after every power-on, its battery is
+    empty, or the Amiga has no clock. Then fetch the time from the
+    internet at every start, for example with sntp (Aminet:
+    comm/net/sntp) or AveNTP (comm/tcp/AveNTP). The call must come
+    after the network has started. Old batteries can leak and damage
+    the board: better have them replaced.
 
 "not an AMIVCS repository (no .amivcs/ here -- run from the repo root)"
     Invoke amivcs in the root directory of the repository (where
@@ -1514,6 +1542,11 @@ Sister projects:
 
 Version history
 ---------------
+
+Program version 0.16 (31.12.2026)
+  - If the Amiga's clock is wrong (empty battery), amivcs-gui now
+    says so in a window, and amivcs gives up at once instead of
+    trying twice more. New section under Troubleshooting.
 
 Program version 0.15 (31.12.2026)
   - If the server rejects the login and the connection breaks off at

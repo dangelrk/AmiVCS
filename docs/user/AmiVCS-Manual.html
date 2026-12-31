@@ -125,7 +125,7 @@
 <div class="wrap">
 
 <h1>AmiVCS</h1>
-<p class="subtitle">Manual – version control for the Amiga and the PC · As of 31.12.2026 (program version 0.15)</p>
+<p class="subtitle">Manual – version control for the Amiga and the PC · As of 31.12.2026 (program version 0.16)</p>
 
 <p>The programs' user interface is in German. This manual quotes their menus and messages verbatim, with an English gloss on first use.</p>
 
@@ -292,7 +292,7 @@ remain untouched.</p>
 
 <h2 id="installation-pc">3. Installing on the PC</h2>
 
-<p><strong>Windows:</strong> Run <code>AmiVCS-Setup-0.15.exe</code>. The graphical
+<p><strong>Windows:</strong> Run <code>AmiVCS-Setup-0.16.exe</code>. The graphical
 interface, the command line tool and the manuals can be selected
 individually, as can shortcuts, the entry “Open with AmiVCS” in the context
 menu of folders (Windows&nbsp;11: under “Show more options”) and adding
@@ -901,7 +901,7 @@ sudo systemctl reload httpd
 # Sign in at https://amivcs.example.com/web.php as admin / 12345,
 # set a new password, create the user bob under "Users".
 curl -u bob:geheim "https://amivcs.example.com/api.php?action=status"
-# -&gt; {"status":"ok","version":"0.15"}</pre>
+# -&gt; {"status":"ok","version":"0.16"}</pre>
 
 <table>
 <tr><th>Constant in <code>config.php</code></th><th>Meaning</th></tr>
@@ -971,6 +971,18 @@ a 15&nbsp;minute lock with 429). Responses: <code>{"status":"ok",…}</code> or
 </table>
 
 <h2 id="fehlersuche">20. Troubleshooting</h2>
+
+<h3 id="uhr">No connection: the Amiga's clock is wrong</h3>
+<p>The most common cause when suddenly nothing works anymore. Every HTTPS connection checks the server's certificate, and that is only valid for a certain period. If the clock shows 2021, for example, it is “not yet valid”, and the Amiga refuses the connection.</p>
+<p>What it looks like: a window says “the Amiga's clock seems to be wrong”, the Shell shows “the Amiga's clock is wrong”. Up to version 0.15 amivcs-gui only showed “network error”.</p>
+<p>Check: enter <code>Date</code> in the Shell.</p>
+<p>Set the clock: with the program Time in the Prefs drawer (choose Save there) or in the Shell, the month in the language of the system:</p>
+<pre>Date 31-Dec-26 16:00
+SetClock SAVE</pre>
+<p>Then try again, no reboot needed.</p>
+<p>If the clock is wrong again after every power-on, its battery is empty, or the Amiga has no clock. Then fetch the time from the internet at every start, for example with sntp (Aminet: <code>comm/net/sntp</code>) or AveNTP (<code>comm/tcp/AveNTP</code>). The call must come after the network has started. Old batteries can leak and damage the board: better have them replaced.</p>
+
+<h3>Other messages</h3>
 <table>
 <tr><th>Message / symptom</th><th>Cause and remedy</th></tr>
 <tr><td><code>not an AMIVCS repository (no .amivcs/ here -- run from the repo root)</code></td><td>invoke in the root directory of the repository</td></tr>
@@ -992,7 +1004,7 @@ a 15&nbsp;minute lock with 429). Responses: <code>{"status":"ok",…}</code> or
 <tr><td><code>... would be one file here</code> (on <code>clone</code>, <code>switch</code>, <code>merge</code>)</td><td>Two names in the repository would be the same file on this computer: they differ only in upper/lower case (<code>README</code> and <code>Readme</code>, also <code>Äpfel</code> and <code>äpfel</code>), or both contain a character that the local character set does not know. Nothing is written; a <code>clone</code> is rolled back completely (a newly created directory disappears again). Rename one of the two names on a system that distinguishes them (e.g. Linux), push and clone again.</td></tr>
 <tr><td><code>network error</code>, messages about bsdsocket.library/AmiSSL</td><td>TCP/IP stack online? AmiSSL 6 installed? On the Amiga only <code>https://</code>. These messages from the shared HTTP library begin with <code>amicloudcore:</code></td></tr>
 <tr><td>HTTP 401</td><td>user/password wrong or account locked</td></tr>
-<tr><td>Certificate errors</td><td>check the server's certificate; <code>verify_ssl=0</code> for testing only</td></tr>
+<tr><td>Certificate errors</td><td>first check the <a href="#uhr">clock</a>, then the server's certificate; <code>verify_ssl=0</code> for testing only</td></tr>
 <tr><td><code>amivcs-gui</code> does not start (Amiga)</td><td>MUI 3.8 or newer is missing; the requester gives the reason</td></tr>
 <tr><td>Clone/Push/Pull in <code>amivcs-gui</code>: <code>Network initialisation failed</code></td><td>start the TCP/IP stack or install AmiSSL 6; the window stays open, the next attempt initializes the network again; <code>amivcs-gui -v</code> in the Shell shows details</td></tr>
 <tr><td><code>HTTPS required</code> from the server</td><td>called via <code>http://</code> instead of <code>https://</code></td></tr>
@@ -1033,6 +1045,7 @@ Sister projects: AmiCloudCore, AmiCloud, AmiOwnCloud.</p>
 
 <table>
 <tr><th>Date</th><th>Change</th></tr>
+<tr><td>31.12.2026</td><td>Program version 0.16: If the Amiga's clock is wrong (empty battery), <code>amivcs-gui</code> now says so in a window, and <code>amivcs</code> gives up at once instead of trying twice more. New section under Troubleshooting.</td></tr>
 <tr><td>31.12.2026</td><td>Program version 0.15: if the server rejects the login and the connection breaks off at the same time, <code>amivcs</code> on the Amiga no longer tries again; before, the server counted every attempt as another failed login. If memory runs out during a transfer, the program stops at once instead of resuming the transfer several times. PC programs and server: no change except the version number.</td></tr>
 <tr><td>23.12.2026</td><td>Program version 0.14: server with a separate management account <code>admin</code> without repositories; existing administrators become normal users, new users can be forced to change their initial password (<code>migrate_004.sql</code>, see <code>UPDATE.md</code>). The server reports its real version instead of 0.1. Amiga: own icons, plus versions for 640x512 and in colour (drawer <code>Icons</code>). PC: setup for Windows and own program icon; started by a double-click, <code>amivcs-gui</code> asks for the directory. On Windows, <code>switch</code> and <code>merge --abort</code> no longer leave empty folders behind.</td></tr>
 <tr><td>13.12.2026</td><td>Program version 0.13: tags – <code>amivcs tag</code> lists tags, names a commit (e.g. <code>v1.0</code>), moves (<code>-f</code>) and deletes (<code>-d</code>) tags; a tag name works as <code>&lt;rev&gt;</code> everywhere; <code>push --tags</code> uploads tags, <code>push --delete-tag</code> deletes one on the server, <code>clone</code> and <code>pull</code> fetch them (needs the server 0.13 or newer). <code>checkout &lt;rev&gt;</code> brings a tag or an old commit in to look at it (<code>HEAD</code> detached, <code>switch</code> goes back). <code>log [&lt;rev&gt;]</code> shows the history starting at <code>&lt;rev&gt;</code>; commits carry their branches and tags, e.g. “(main, tag: v1.0)”. New: <code>amivcs blame</code> shows which commit last changed each line. amivcs-gui: <em>New Tag on Selected Commit…</em>, <em>Delete Tag…</em>, <em>Blame File…</em> and <em>Push with Tags</em>; the History shows tags. Web interface: tab <em>Tags</em>, tags in the branch selector and a <em>Blame</em> button for text files. <code>--porcelain-out</code>: new records <code>tag</code>, <code>blamecommit</code> and <code>blame</code>; <code>ref</code> now lists branches only. Built with AmiSSL 6.2 (OpenSSL 4); clone/push/pull now require AmiSSL 6.2 or newer, with an older AmiSSL the message is “AmiSSL 6 required (installed AmiSSL is too old)”. amivcs-gui (MUI): with a large screen font the header slipped under the tabs – fixed. Manual also in English (<code>AmiVCS_english.guide</code>, <code>AmiVCS-Manual.html</code>); the Installer asks which language it should install. amivcs-gui (MUI): input windows (branch, merge, clone, tag, blame) now show the question inside the window too; in the title alone it was cut off. Fixed: a second push right after the first (e.g. <code>push</code>, then <code>push --tags</code>) was refused by the server as a conflict although nothing had changed; the client no longer sends an unchanged branch (“is up to date”), and server 0.13 also accepts it from older clients.</td></tr>

@@ -1259,6 +1259,13 @@ static int run_remote(int op, const char *url, const char *local_dir)
     return ok;
 }
 
+/* A wrong clock gets its own explanation instead of "network error". */
+static void remote_failed(const char *title)
+{
+    if (http_clock_requester("AmiVCS")) return;
+    MUI_Request(g_app, NULL, 0, (char *)title, "_OK", "%s", (char *)vcsgui_last_message());
+}
+
 static void do_clone(void)
 {
     char url[AC_MAX_URL], local_dir[512];
@@ -1270,7 +1277,7 @@ static void do_clone(void)
 
     ok = run_remote(OP_CLONE, url, local_dir);
     if (ok < 0) return;
-    if (!ok) MUI_Request(g_app, NULL, 0, "Clone", "_OK", "%s", (char *)vcsgui_last_message());
+    if (!ok) remote_failed("Clone");
     else set(g_main_status, MUIA_Text_Contents, vcsgui_last_message());
     refresh_ui();
 }
@@ -1290,7 +1297,7 @@ static void do_push(void)
     }
     ok = run_remote(OP_PUSH, use_url, NULL);
     if (ok < 0) return;
-    if (!ok) MUI_Request(g_app, NULL, 0, "Push", "_OK", "%s", (char *)vcsgui_last_message());
+    if (!ok) remote_failed("Push");
     else set(g_main_status, MUIA_Text_Contents, vcsgui_last_message());
     refresh_ui();
 }
@@ -1308,7 +1315,7 @@ static void do_push_tags(void)
     if (!ensure_network("Push with Tags")) return;
     ok = run_remote(OP_PUSH_TAGS, NULL, NULL);
     if (ok < 0) return;
-    if (!ok) MUI_Request(g_app, NULL, 0, "Push with Tags", "_OK", "%s", (char *)vcsgui_last_message());
+    if (!ok) remote_failed("Push with Tags");
     else set(g_main_status, MUIA_Text_Contents, vcsgui_last_message());
     refresh_ui();
 }
@@ -1329,7 +1336,7 @@ static void do_pull(void)
     }
     ok = run_remote(OP_PULL, NULL, NULL);
     if (ok < 0) return;
-    if (!ok) MUI_Request(g_app, NULL, 0, "Pull", "_OK", "%s", (char *)vcsgui_last_message());
+    if (!ok) remote_failed("Pull");
     else set(g_main_status, MUIA_Text_Contents, vcsgui_last_message());
     refresh_ui();
 }

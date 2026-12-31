@@ -121,6 +121,9 @@ static HttpResponse *api_request(const AcConfig *cfg, const char *method, const 
         resp = http_request(method, url, auth, (const char *)data, len, cfg->verify_ssl);
         if (resp && (resp->status_code != 0 || resp->aborted)) break;
         if (ui_break_pending()) break;
+#ifdef PLATFORM_AMIGA
+        if (http_clock_wrong) break;   /* fails the same way until it is set */
+#endif
         if (retry && attempt + 1 < REQUEST_TRIES)
             ui_notify(UI_WARN, "amivcs: network error, retrying (%d/%d)", attempt + 2, REQUEST_TRIES);
     }

@@ -1,5 +1,5 @@
 @database "AmiVCS.guide"
-@$VER: AmiVCS.guide 0.15 (31.12.2026)
+@$VER: AmiVCS.guide 0.16 (31.12.2026)
 @author "Ronny Krueger"
 @(c) "2026 Ronny Krueger, GPLv3"
 @wordwrap
@@ -1237,7 +1237,7 @@ Kurzfassung (Einzelheiten: INSTALL.md im Server-Paket):
   6. Test:
        curl -u bob:geheim
          "https://amivcs.example.com/api.php?action=status"
-     liefert {"status":"ok","version":"0.15"}.
+     liefert {"status":"ok","version":"0.16"}.
 
 Die Clients brauchen dann nur noch die Remote-URL eines Repositorys:
 
@@ -1314,6 +1314,35 @@ Schwesterprojekten AmiCloud (AMICLOUD:) und AmiOwnCloud (OWNCLOUD:), siehe
 
 Fehlersuche
 -----------
+
+Keine Verbindung: Die Uhr des Amiga geht falsch
+    Häufigste Ursache, wenn plötzlich gar nichts mehr geht. Jede
+    HTTPS-Verbindung prüft das Zertifikat des Servers, und das gilt
+    nur für einen bestimmten Zeitraum. Steht die Uhr zum Beispiel
+    auf 2021, ist es "noch nicht gültig", und der Amiga lehnt die
+    Verbindung ab.
+
+    So sieht es aus: Ein Fenster meldet "Die Uhr des Amiga geht wohl
+    falsch", in der Shell steht "the Amiga's clock is wrong". Bis
+    Version 0.15 zeigte amivcs-gui nur "network error".
+
+    Prüfen: In der Shell Date eingeben.
+
+    Uhr stellen: mit dem Programm Time in der Schublade Prefs (dort
+    Speichern wählen) oder in der Shell, den Monat in der Sprache
+    des Systems:
+      Date 31-Dez-26 16:00
+      SetClock SAVE
+
+    Danach noch einmal versuchen, ein Neustart ist nicht nötig.
+
+    Ist die Uhr nach jedem Einschalten wieder falsch, ist die
+    Batterie der Uhr leer, oder der Amiga hat keine Uhr. Dann die
+    Zeit bei jedem Start aus dem Internet holen, zum Beispiel mit
+    sntp (Aminet: comm/net/sntp) oder AveNTP (comm/tcp/AveNTP). Der
+    Aufruf muss nach dem Start des Netzwerks kommen. Alte Akkus
+    können auslaufen und die Platine beschädigen: besser tauschen
+    lassen.
 
 "not an AMIVCS repository (no .amivcs/ here -- run from the repo root)"
     amivcs im Wurzelverzeichnis des Repositorys aufrufen (dort, wo
@@ -1522,6 +1551,12 @@ Schwesterprojekte:
 
 Versionsgeschichte
 ------------------
+
+Programmversion 0.16 (31.12.2026)
+  - Geht die Uhr des Amiga falsch (leere Batterie), sagt das
+    amivcs-gui jetzt in einem Fenster, und amivcs gibt gleich auf,
+    statt es noch zweimal zu versuchen. Neuer Abschnitt unter
+    Fehlersuche.
 
 Programmversion 0.15 (31.12.2026)
   - Lehnt der Server die Anmeldung ab und bricht dabei die Verbindung
