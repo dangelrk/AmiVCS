@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-3.0-or-later
+-- SPDX-License-Identifier: GPL-3.0-only
 -- Copyright (C) 2026 Ronny Krueger
 -- Migration 001: Weboberflaeche -- Benutzerverwaltung, App-Passwoerter,
 -- Login-Bremse, oeffentliche Repositories (docs/design/webui-plan.md).

@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-3.0-or-later
+-- SPDX-License-Identifier: GPL-3.0-only
 -- Copyright (C) 2026 Ronny Krueger
 -- Migration 004: eigenes Verwaltungskonto "admin".
 -- Ab jetzt ist ein Konto mit is_admin = 1 ein reines Verwaltungskonto:

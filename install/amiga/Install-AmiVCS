@@ -1,6 +1,6 @@
 ; $VER: Install-AmiVCS @VERSION@ (@DATE@)
 ; Installer-Skript für AmiVCS (AmigaOS 3.x, Commodore-Installer ab 43)
-; SPDX-License-Identifier: GPL-3.0-or-later
+; SPDX-License-Identifier: GPL-3.0-only
 ; Copyright (C) 2026 Ronny Krueger
 ;
 ; Start: Icon "Install-AmiVCS" doppelt anklicken, oder in der Shell

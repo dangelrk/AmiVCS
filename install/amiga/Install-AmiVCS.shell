@@ -1,7 +1,7 @@
 ; $VER: Install-AmiVCS.shell @VERSION@ (@DATE@)
 ; Install-AmiVCS.shell -- installiert AmiVCS aus der Installationsschublade
 ; (Shell-Variante für Systeme ohne Installer; sonst Icon Install-AmiVCS).
-; SPDX-License-Identifier: GPL-3.0-or-later
+; SPDX-License-Identifier: GPL-3.0-only
 ; Copyright (C) 2026 Ronny Krueger
 ;
 ; Aufruf im Shell-Fenster, aus der Schublade heraus:

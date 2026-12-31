@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-3.0-or-later
+-- SPDX-License-Identifier: GPL-3.0-only
 -- Copyright (C) 2026 Ronny Krueger
 -- AMIVCS server database schema
 -- Fully separate from AmiCloud's server/sql/schema.sql -- own database,

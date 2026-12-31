@@ -1,6 +1,6 @@
 ; $VER: Uninstall-AmiVCS @VERSION@ (@DATE@)
 ; Uninstall-AmiVCS -- entfernt die von Install-AmiVCS installierten Dateien.
-; SPDX-License-Identifier: GPL-3.0-or-later
+; SPDX-License-Identifier: GPL-3.0-only
 ; Copyright (C) 2026 Ronny Krueger
 ;
 ; Aufruf: Icon Uninstall-AmiVCS doppelt anklicken (IconX), oder in einer

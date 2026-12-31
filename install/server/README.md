@@ -11,7 +11,7 @@ AmiCloud-Server auf derselben Maschine (eigene Datenbank, eigene Konten).
 |---|---|
 | `server/` | Dateien für das Web-Verzeichnis des Servers |
 | `UPDATE.md` | eine bestehende Installation aktualisieren (Datenbank-Migrationen) |
-| `LICENSE` | GPL-3.0-or-later |
+| `LICENSE` | GPLv3 |
 
 Alle Befehle unten werden in diesem Ordner ausgeführt (dort, wo `server/`
 liegt). `config.php` ist nicht im Archiv, sie wird aus

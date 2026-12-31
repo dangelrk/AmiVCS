@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Ronny Krueger
 # AmiVCS -- Top-Level-Makefile. "make help" zeigt alle Ziele; Details in
 # docs/BUILD.md. Die eigentliche Logik liegt in core/mk/project.mk

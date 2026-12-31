@@ -85,6 +85,6 @@ Schaeden; Benutzung auf eigene Gefahr, vorher Sicherungskopien anlegen.
 
 License
 -------
-GNU General Public License, version 3 or later. Contains the JSON parser
+GNU General Public License, version 3. Contains the JSON parser
 Parson (MIT license, see THIRD-PARTY-NOTICES).
 Source code: https://github.com/dangelrk/AmiVCS

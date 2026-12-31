@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
+/* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Ronny Krueger
  */
 #include "mainwindow.h"
@@ -1058,5 +1058,5 @@ void MainWindow::onAbout()
 {
     QMessageBox::about(this, tr("About AmiVCS GUI"),
         tr("AmiVCS GUI v%1\n\nA minimal, git-gui-style graphical front-end for AmiVCS.\n\n"
-           "(C) 2026 Ronny Krueger\nGNU General Public License v3 or later").arg(QString::fromUtf8(AC_VERSION)));
+           "(C) 2026 Ronny Krueger\nGNU General Public License v3").arg(QString::fromUtf8(AC_VERSION)));
 }

@@ -1,7 +1,7 @@
 @database "AmiVCS_english.guide"
 @$VER: AmiVCS_english.guide 0.14 (23.12.2026)
 @author "Ronny Krueger"
-@(c) "2026 Ronny Krueger, GPL-3.0-or-later"
+@(c) "2026 Ronny Krueger, GPLv3"
 @wordwrap
 @smartwrap
 @width 76
@@ -1463,8 +1463,7 @@ AmiVCS - Copyright (C) 2026 Ronny Krueger
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or (at
-your option) any later version (GPL-3.0-or-later).
+the Free Software Foundation, version 3 of the License only (GPLv3).
 
 In short:
 

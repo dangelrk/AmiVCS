@@ -1,4 +1,4 @@
-﻿; SPDX-License-Identifier: GPL-3.0-or-later
+﻿; SPDX-License-Identifier: GPL-3.0-only
 ; Copyright (C) 2026 Ronny Krueger
 ;
 ; Windows-Installer fuer AmiVCS (Inno Setup 7). Nicht direkt aufrufen:

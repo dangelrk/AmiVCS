@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-3.0-or-later
+-- SPDX-License-Identifier: GPL-3.0-only
 -- Copyright (C) 2026 Ronny Krueger
 -- Migration 002: Branch-Namen binaer vergleichen. Vorher waren
 -- "refs/heads/Main" und "refs/heads/main" fuer die Datenbank derselbe

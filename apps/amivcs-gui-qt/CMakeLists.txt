@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Ronny Krueger
 # amivcs-gui-qt -- Qt 6 Widgets git-gui-style frontend for AMIVCS
 # (docs/design/amivcs-gui-plan.md). Unlike amicloud-commander-qt
@@ -136,7 +136,7 @@ elseif(APPLE)
         MACOSX_BUNDLE_ICON_FILE amivcs-gui.icns
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${AC_VERSION}"
         MACOSX_BUNDLE_BUNDLE_VERSION "${AC_VERSION}"
-        MACOSX_BUNDLE_COPYRIGHT "© 2026 Ronny Krueger, GPL-3.0-or-later"
+        MACOSX_BUNDLE_COPYRIGHT "© 2026 Ronny Krueger, GPLv3"
     )
     # the linker signs only the program; with the icon the bundle needs its own
     add_custom_command(TARGET amivcs-gui POST_BUILD

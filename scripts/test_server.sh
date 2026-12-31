@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Ronny Krueger
 # AmiVCS-Server-Test: Rundlauf mit der PC-CLI (bin/pc/amivcs) gegen einen
 # laufenden Server -- init/commit/push, clone, Aenderung pushen und pullen,

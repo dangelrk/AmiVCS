@@ -98,6 +98,6 @@ Datenbank, eigene Konfigurationsdatei, eigene Zugangsdaten.
 Copyright (C) 2026 Ronny Krueger
 
 AmiVCS ist freie Software unter der **GNU General Public License,
-Version 3 oder später** (GPL-3.0-or-later) – Volltext in [LICENSE](LICENSE).
+Version 3** (GPLv3) – Volltext in [LICENSE](LICENSE).
 Die im Submodul AmiCloudCore enthaltene JSON-Bibliothek Parson steht
 unter der MIT-Lizenz.

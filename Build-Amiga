@@ -1,5 +1,5 @@
 ; Build-Amiga -- natives Bauen von AmiVCS auf AmigaOS 3.x mit vbcc
-; SPDX-License-Identifier: GPL-3.0-or-later
+; SPDX-License-Identifier: GPL-3.0-only
 ;
 ; Aufruf im Projekt-Wurzelverzeichnis (dort, wo core/ liegt):
 ;     Execute Build-Amiga

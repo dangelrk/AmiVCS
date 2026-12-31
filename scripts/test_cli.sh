@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Ronny Krueger
 # CLI-Test ohne Server (make test): Ausgabe fuer Programme
 # (--porcelain-out), Argumente aus Dateien, commit -F, unstage, Loeschen

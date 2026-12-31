@@ -68,7 +68,7 @@ License
 -------
 
 Copyright (C) 2026 Ronny Krueger. AmiVCS is free software under the
-GNU General Public License, version 3 or later (see LICENSE).
+GNU General Public License, version 3 (see LICENSE).
 Contains the JSON parser Parson (MIT license, see THIRD-PARTY-NOTICES).
 There is no warranty.
 
@@ -146,7 +146,7 @@ Lizenz
 ------
 
 Copyright (C) 2026 Ronny Krueger. AmiVCS ist freie Software unter der
-GNU General Public License, Version 3 oder später (siehe LICENSE).
+GNU General Public License, Version 3 (siehe LICENSE).
 Enthält den JSON-Parser Parson (MIT-Lizenz, siehe THIRD-PARTY-NOTICES).
 Es gibt keine Gewährleistung.
 

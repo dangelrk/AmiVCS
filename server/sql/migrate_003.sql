@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-3.0-or-later
+-- SPDX-License-Identifier: GPL-3.0-only
 -- Copyright (C) 2026 Ronny Krueger
 -- Migration 003 (Server 0.13): geloeschte Refs wirklich entfernen. Bis
 -- 0.12 blieb beim Loeschen eines Branches eine Zeile mit leerer oid

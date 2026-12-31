@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Ronny Krueger
 #
 # Host unit tests for libcloudvcs (vcsname.c, diff.c, merge3.c; no network, no libcurl).
