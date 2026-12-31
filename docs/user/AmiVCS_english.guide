@@ -1,5 +1,5 @@
 @database "AmiVCS_english.guide"
-@$VER: AmiVCS_english.guide 0.14 (23.12.2026)
+@$VER: AmiVCS_english.guide 0.15 (31.12.2026)
 @author "Ronny Krueger"
 @(c) "2026 Ronny Krueger, GPLv3"
 @wordwrap
@@ -1234,7 +1234,7 @@ Short version (details: INSTALL.md in the server package):
   6. Test:
        curl -u bob:geheim
          "https://amivcs.example.com/api.php?action=status"
-     returns {"status":"ok","version":"0.14"}.
+     returns {"status":"ok","version":"0.15"}.
 
 The clients then only need the remote URL of a repository:
 
@@ -1514,6 +1514,14 @@ Sister projects:
 
 Version history
 ---------------
+
+Program version 0.15 (31.12.2026)
+  - If the server rejects the login and the connection breaks off at
+    the same time, amivcs no longer tries again. Before, the server
+    counted every attempt as another failed login.
+  - If memory runs out during a transfer, the program stops at once
+    instead of resuming the transfer several times.
+  - Server: no change except the version number.
 
 Program version 0.14 (23.12.2026)
   - Own icons, plus versions for 640x512 and in colour (drawer

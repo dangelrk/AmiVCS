@@ -1,5 +1,5 @@
 @database "AmiVCS.guide"
-@$VER: AmiVCS.guide 0.14 (23.12.2026)
+@$VER: AmiVCS.guide 0.15 (31.12.2026)
 @author "Ronny Krueger"
 @(c) "2026 Ronny Krueger, GPLv3"
 @wordwrap
@@ -1237,7 +1237,7 @@ Kurzfassung (Einzelheiten: INSTALL.md im Server-Paket):
   6. Test:
        curl -u bob:geheim
          "https://amivcs.example.com/api.php?action=status"
-     liefert {"status":"ok","version":"0.14"}.
+     liefert {"status":"ok","version":"0.15"}.
 
 Die Clients brauchen dann nur noch die Remote-URL eines Repositorys:
 
@@ -1522,6 +1522,14 @@ Schwesterprojekte:
 
 Versionsgeschichte
 ------------------
+
+Programmversion 0.15 (31.12.2026)
+  - Lehnt der Server die Anmeldung ab und bricht dabei die Verbindung
+    ab, versucht es amivcs nicht mehr erneut. Bisher zählte jeder
+    Versuch beim Server als weitere falsche Anmeldung.
+  - Geht beim Übertragen der Speicher aus, bricht das Programm gleich
+    ab, statt die Übertragung mehrmals fortzusetzen.
+  - Server: keine Änderung außer der Versionsnummer.
 
 Programmversion 0.14 (23.12.2026)
   - Eigene Icons, dazu Fassungen für 640x512 und in Farbe

@@ -15,6 +15,7 @@ in der Reihenfolge ihrer Nummer, **vor** dem Kopieren der neuen Dateien.
 
 | Server bisher | einspielen |
 |---|---|
+| 0.14 | keine, nur die Dateien kopieren (Schritte 1, 3 und 4) |
 | 0.13 | `migrate_004.sql` |
 | 0.1 bis 0.12 | `migrate_003.sql`, `migrate_004.sql` |
 | älter als 0.1 | `migrate_001.sql` bis `migrate_004.sql` |
@@ -61,7 +62,10 @@ nicht zweimal einspielen; `migrate_003.sql` räumt nur auf und schadet auch dopp
    curl -u bob:geheim "https://amivcs.example.com/api.php?action=status"
    ```
 
-## Was sich mit @VERSION@ ändert
+## Was sich geändert hat
+
+**Seit 0.14** nur Versionsnummer und Lizenzangabe (GPL Version 3), keine
+Änderung an Datenbank oder Funktion. Der Rest betrifft ältere Server.
 
 - **Eigenes Verwaltungskonto `admin` (`migrate_004.sql`).** Ein Administrator ist ein **reines Verwaltungskonto**: Er legt
   Benutzer an und verwaltet sie, hat aber selbst keine Repositories, sieht in der
